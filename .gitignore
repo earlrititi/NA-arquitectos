@@ -1,0 +1,6 @@
+/.work/
+/.backups/
+/visor/node_modules/
+/visor/dist/
+/visor/.venv/
+__pycache__/
