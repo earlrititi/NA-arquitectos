@@ -10,12 +10,16 @@
     :root { color-scheme: light; background: #fff; color: #234765; }
     * { box-sizing: border-box; }
     html, body { margin: 0; width: 100%; }
-    #journey { height: 280svh; }
+    #journey { height: 460svh; }
+    #journey.has-corridor { height: 680svh; }
     #stage { position: sticky; top: 0; height: 100svh; display: grid; place-items: center; overflow: clip; }
     #stage > svg { display: block; width: min(96vw, 1240px, 145svh); height: auto; overflow: visible; }
+    #corridor { position: absolute; inset: 0; overflow: hidden; pointer-events: none; opacity: 0; }
+    #corridor[hidden] { display: none; }
+    #corridor img { position: absolute; top: 0; left: 0; max-width: none; transform-origin: 0 0; }
     .scroll-cue { position: absolute; bottom: max(24px, env(safe-area-inset-bottom)); left: 0; width: 100%; margin: 0; text-align: center; font: 10px/1.5 Arial, sans-serif; letter-spacing: .16em; color: #536d80; pointer-events: none; }
     .scroll-cue span { display: block; font-size: 17px; margin-top: 6px; }
-    @media (prefers-reduced-motion: reduce) { #journey { height: 100svh; } .scroll-cue { display: none; } }
+    @media (prefers-reduced-motion: reduce) { #journey, #journey.has-corridor { height: auto; } #stage { position: relative; height: auto; min-height: 100svh; } #stage > svg { margin-block: 10svh; } #corridor:not([hidden]) { position: relative; width: 100%; opacity: 1 !important; clip-path: none !important; } #corridor img { position: relative; display: block; width: 100%; height: auto; transform: none !important; filter: none !important; } .scroll-cue { display: none; } }
     @media (max-width: 600px) { #stage > svg { width: 98vw; } }
   </style>
   <noscript><style>#journey {height:100svh}.scroll-cue{display:none}</style></noscript>
@@ -25,12 +29,12 @@
     <div id="stage" aria-label="Plano de NA. Desplázate para explorar su volumen tridimensional.">
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-150 -226 1022 638" width="1533" height="957" role="img" aria-labelledby="title desc">
 <title id="title">NA Arquitectos — plano de construcción geométrica</title><desc id="desc">Logotipo reconstruido a partir de una retícula exacta con cotas en unidades de dibujo no físicas.</desc>
-<defs><pattern id="hatch" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M 0 0 V 9" fill="none" stroke="#bac8d0" stroke-width="0.55" opacity="0.48"/></pattern></defs>
+<defs><pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M 0 0 V 6" fill="none" stroke="#7993a6" stroke-width="0.45" opacity="0.65"/></pattern></defs>
 <style>
 .ext,.dim,.tick,.guide,.axis,.detail{fill:none;stroke-linecap:butt;stroke-linejoin:miter}
-.ext{stroke:#b4c0c8;stroke-width:.65}.dim{stroke:#8195a3;stroke-width:.8}.tick{stroke:#8195a3;stroke-width:.9}
-.guide{stroke:#c6d0d6;stroke-width:.65}.axis{stroke:#a8b8c2;stroke-width:.75;stroke-dasharray:13 4 2 4}.detail{stroke:#bac8d0;stroke-width:.7;stroke-dasharray:3 4}
-.outline{stroke:#234765;stroke-width:1.55;stroke-linejoin:miter}.dimtext,.note,.meta,.heading,.subhead{font-family:Arial,Helvetica,sans-serif;fill:#536d80;font-weight:400}.dimtext{font-size:11px}.note{font-size:10px}.meta{font-size:10px;letter-spacing:1.1px}.heading{font-size:17px;letter-spacing:3px;fill:#234765}.subhead{font-size:10px;letter-spacing:1.4px}
+.ext{stroke:#8da2b2;stroke-width:.45}.dim{stroke:#536f86;stroke-width:.65}.tick{stroke:#234765;stroke-width:1.15}
+.guide{stroke:#bdcbd5;stroke-width:.4}.axis{stroke:#718da2;stroke-width:.55;stroke-dasharray:16 4 2 4}.detail{stroke:#92a8b8;stroke-width:.45;stroke-dasharray:4 3}
+.outline{stroke:#234765;stroke-width:1.55;stroke-linejoin:miter}.dimtext,.note,.meta,.heading,.subhead{font-family:Arial,Helvetica,sans-serif;fill:#34566f;font-weight:400;font-variant-numeric:tabular-nums}.dimtext{font-size:11px;letter-spacing:.025em;paint-order:stroke;stroke:#fff;stroke-width:2px;stroke-linejoin:round}.note{font-size:10px;paint-order:stroke;stroke:#fff;stroke-width:2px}.meta{font-size:10px;letter-spacing:1.1px}.heading{font-size:17px;letter-spacing:3px;fill:#234765}.subhead{font-size:10px;letter-spacing:1.4px}
 </style>
 <rect id="fondo" x="-150" y="-226" width="1022" height="638" fill="#fff"/>
 
@@ -265,6 +269,7 @@
 <text class="note" x="351" y="249" text-anchor="start"></text>
 <text class="note" x="343" y="250" text-anchor="end">14 × 45°</text>
 </g></svg>
+      <div id="corridor" hidden data-src="photos/pasillo-puerta.webp" data-arch=".255 .249 .780 .645"><img alt="Pasillo con un arco abierto al fondo." decoding="async"></div>
       <p class="scroll-cue">DESPLAZA PARA EXPLORAR<span aria-hidden="true">↓</span></p>
     </div>
   </main>
