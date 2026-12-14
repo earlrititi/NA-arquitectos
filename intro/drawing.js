@@ -19,14 +19,52 @@
   const plane = mk('g', { id: 'drawing-plane' }, svg);
   original.forEach(node => plane.append(node));
   const logo = plane.querySelector('#logotipo');
-  const strokes = [...plane.querySelectorAll('path,line,polyline,circle')].map((node, i) => {
-    const mark = node.closest('#logotipo');
-    const start = mark ? { 'letra-n': 1.1, 'signo-mas': 2.7, 'letra-a': 3.2 }[node.id]
-      : node.closest('#cotas') ? 2.0 + (i % 29) * .075 : (i % 17) * .06;
-    return { node, start, span: mark ? 2.2 : 1.15, mark,
-      length: node.getTotalLength(), dashed: node.matches('.axis,.detail') };
+  const cotas = plane.querySelector('#cotas');
+  const defs = svg.querySelector('defs') || mk('defs', {}, svg);
+
+  // Drafting order: the strokes before each non-empty label form one cota.
+  const units = [];
+  let pending = [];
+  for (const node of [...cotas.children]) {
+    if (node.tagName.toLowerCase() === 'text') {
+      if (!node.textContent.trim()) continue; // empty note left in the source
+      units.push({ strokes: pending, text: node });
+      pending = [];
+    } else pending.push(node);
+  }
+
+  // Cotas run one after another (not together). Inside a cota the extension
+  // lines arrive, then the dimension line, then its ticks; the number is
+  // written while its own dimension line is nearly complete.
+  const cotasStart = 1.6, cotasStep = .095;
+  const cotaTime = new Map();
+  const labels = [];
+  units.forEach((unit, k) => {
+    const at = cotasStart + k * cotasStep;
+    for (const node of unit.strokes) {
+      const cls = node.getAttribute('class') || '';
+      const kind = cls.includes('ext') ? 0 : cls.includes('dim') ? 1 : 2;
+      cotaTime.set(node, kind === 0 ? { start: at, span: .5 }
+        : kind === 1 ? { start: at + .14, span: .85 }
+        : { start: at + .72, span: .32 });
+    }
+    const text = unit.text;
+    const clip = mk('clipPath', { id: `cota-clip-${k}` }, defs);
+    const rect = mk('rect', {}, clip);
+    labels.push({ text, clip, rect, start: at + .86, span: .58, box: null });
   });
-  const texts = [...plane.querySelectorAll('text')];
+
+  let guide = 0;
+  const strokes = [...plane.querySelectorAll('path,line,polyline,circle')].map(node => {
+    const timed = cotaTime.get(node);
+    const mark = node.closest('#logotipo');
+    const start = timed ? timed.start
+      : mark ? { 'letra-n': 1.1, 'signo-mas': 2.7, 'letra-a': 3.2 }[node.id]
+      : (guide++ % 17) * .06;
+    return { node, start, span: timed ? timed.span : mark ? 2.2 : 1.15, mark,
+      length: node.getTotalLength(),
+      dashed: node.matches('.axis,.detail') || Boolean(timed && node.tagName.toLowerCase() === 'circle') };
+  });
   const volume = mk('g', { id: 'volume', 'aria-hidden': 'true', display: 'none' }, svg);
   const walls = mk('g', { 'stroke-linejoin': 'miter', 'stroke-width': .9, stroke: '#234765' }, volume);
   const tops = mk('g', {}, volume);
@@ -85,10 +123,18 @@
         else node.style.fill = phase(t, 5.2, 1.6) > .5 ? 'url(#hatch)' : 'none';
       }
     }
-    texts.forEach((node, i) => {
-      const p = phase(t, node.closest('#cabecera,#pie') ? .2 : 3.2 + (i % 9) * .12, 1.2);
-      if (p === 1) node.style.removeProperty('opacity'); else node.style.opacity = String(p);
-    });
+    for (const item of labels) {
+      const p = phase(t, item.start, item.span);
+      item.text.style.removeProperty('opacity');
+      if (p === 1) { item.text.style.removeProperty('clip-path'); continue; }
+      if (!item.box) item.box = item.text.getBBox();
+      const box = item.box, pad = 2;
+      item.rect.setAttribute('x', box.x - pad);
+      item.rect.setAttribute('y', box.y - pad);
+      item.rect.setAttribute('width', Math.max(.001, (box.width + pad * 2) * p));
+      item.rect.setAttribute('height', box.height + pad * 2);
+      item.text.style.clipPath = `url(#${item.clip.id})`;
+    }
   }
 
   function pose(p) {
@@ -137,7 +183,7 @@
     if (key === previous) return;
     previous = key;
     draw(t); pose(p);
-    stage.dataset.state = t < duration ? 'drawing' : p > .00001 ? 'volume' : 'finished';
+    stage.dataset.state = t < duration - 1e-6 ? 'drawing' : p > .00001 ? 'volume' : 'finished';
     stage.dataset.progress = p.toFixed(4);
     cue.style.opacity = String(1 - smooth(scroll.x / .16));
   }
