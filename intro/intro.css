@@ -9,9 +9,10 @@
 #journey:empty { display: none; }
 #journey.is-ready { height: 680vh; height: 680svh; }
 /* A link to the completed elevation, in the same native scroll range. */
-#puerta-n, #alzado-v08 { position: absolute; pointer-events: none; }
+#puerta-n, #alzado-v08, #puerta-pasillo { position: absolute; pointer-events: none; }
 #puerta-n { top: calc((100% - 100svh) * .27); }
 #alzado-v08 { top: calc((100% - 100svh) * .54); }
+#puerta-pasillo { top: calc((100% - 100svh) * .80); }
 #stage {
   position: sticky;
   top: 0;
@@ -99,6 +100,27 @@
 #journey .scroll-cue span { display: block; font-size: 17px; margin-top: 3px; }
 #corridor { position: absolute; inset: 0; overflow: hidden; pointer-events: none; opacity: 0; }
 #corridor[hidden] { display: none; }
+#corridor-leaves {
+  position: absolute;
+  inset: 0;
+  display: none;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  pointer-events: none;
+}
+#corridor-leaves .passage-leaf {
+  fill: #fff;
+  stroke: #234765;
+  stroke-width: 1;
+  stroke-linejoin: round;
+}
+#corridor-leaves .passage-handle {
+  fill: none;
+  stroke: #234765;
+  stroke-width: 1.35;
+  stroke-linejoin: round;
+}
 #corridor img {
   position: absolute;
   top: 0;
@@ -170,7 +192,7 @@
 @media (prefers-reduced-motion: reduce) {
   html:has(#journey) { scroll-behavior: auto; }
   #journey.is-ready, #stage { height: auto; }
-  #puerta-n, #alzado-v08 { top: 0; }
+  #puerta-n, #alzado-v08, #puerta-pasillo { top: 0; }
   #stage { position: relative; padding-top: 85px; }
   #stage > svg { margin-block: 4svh; }
   #journey .scroll-cue, #arquitectos { display: none; }

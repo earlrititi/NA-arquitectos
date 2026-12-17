@@ -17,25 +17,32 @@
   const cue = stage.querySelector('.scroll-cue');
   const corridor = stage.querySelector('#corridor');
   const photograph = corridor?.querySelector('img');
-  let photoReady = false, frame = null;
+  let photoReady = false, frame = null, lastCamera = null;
+  // A second vector layer sits over the photograph, clipped to the same
+  // doorway. Opaque leaves reveal the photo geometrically, not by a crossfade.
+  const leaves = mk('svg', { id: 'corridor-leaves', 'aria-hidden': 'true' }, corridor);
+  const leafLeft = mk('path', { class: 'passage-leaf' }, leaves);
+  const leafRight = mk('path', { class: 'passage-leaf' }, leaves);
+  const leafHandle = mk('path', { class: 'passage-handle' }, leaves);
   const bag = disposer();
   const drawingDuration = 7.2;
-  const duration = opening ? 5.2 : drawingDuration;
-  // Start the home page with the first guide strokes already visible.
-  const firstStroke = opening ? .18 : 0;
+  const duration = opening ? 6.8 : drawingDuration;
+  const headerEnd = 5.2;
   const scroll = spring(0, { eps: .0001 });
   let elapsed = 0, manual = false, previous = '';
   const smooth = v => { v = clamp(v, 0, 1); return v * v * (3 - 2 * v); };
   const handEase = v => { v = clamp(v, 0, 1); const inv = 1 - v; return 1 - inv * inv * inv; };
   const phase = (t, start, span) => smooth((t - start) / span);
   const camPhase = (t, start, span) => { const v = clamp((t - start) / span, 0, 1); return v + (smooth(v) - v) * 0.33; };
-  const mix = (a, b, t) => a + (b - a) * t;
   const drawingEnd = .80;
 
   function measureFrame() {
     const box = svg.getBoundingClientRect();
+    const stageBox = stage.getBoundingClientRect();
+    const vb = svg.viewBox.baseVal;
     frame = { width: stage.clientWidth, height: stage.clientHeight,
-      unit: box.width / svg.viewBox.baseVal.width };
+      unit: box.width / vb.width, svgX: box.left-stageBox.left,
+      svgY: box.top-stageBox.top, vx: vb.x, vy: vb.y };
     frame.opening = access.framing(frame.width, frame.height);
     frame.range = Math.max(1, journey.offsetHeight - stage.offsetHeight);
     frame.top = journey.getBoundingClientRect().top + window.scrollY;
@@ -43,7 +50,7 @@
 
   // One clock for the artwork, the two statements and the header.
   const lines = message ? [...message.querySelectorAll('.intro-line > span')] : [];
-  const lineStarts = [2.4, 2.52, 2.88, 2.98];
+  const lineStarts = [3.15, 3.27, 3.63, 3.73];
   const header = opening && document.querySelector('.page-inicio > .nav');
   const controls = header ? [
     ...header.querySelectorAll('.navigation a'),
@@ -52,7 +59,7 @@
   ] : [];
   const controlStarts = [3.82, 3.95, 4.06, 4.16, 4.25, 4.33];
   const brand = header?.querySelector('.identity');
-  let headerFinished = false;
+  let lastHeaderTime = -1, headerReturn = 0;
 
   function enter(node, progress, from, tilt = 0) {
     if (progress === 1) {
@@ -69,22 +76,43 @@
   }
 
   function renderHeader(t) {
-    if (!header || headerFinished) return;
+    if (!header) return;
+    if (header.matches(':focus-within, .menu-open')) t = headerEnd;
+    t = clamp(t, controlStarts[0], headerEnd);
+    if (t === lastHeaderTime) return;
+    lastHeaderTime = t;
     controls.forEach((node, i) => {
       enter(node, clamp((t - controlStarts[i]) / .33, 0, 1), 32);
     });
-    enter(brand, clamp(1 - (duration - t) / .54, 0, 1), -145);
-    headerFinished = t === duration;
+    enter(brand, clamp(1 - (headerEnd - t) / .54, 0, 1), -145);
+    // Fade the glass with the last link so it leaves no empty strip.
+    const glass = phase(t, controlStarts[0], .33);
+    header.style.opacity = glass === 1 ? '' : String(glass);
+    header.style.pointerEvents = glass < .2 ? 'none' : '';
   }
 
-  // Never leave keyboard navigation or an early scroll waiting for the intro.
-  if (header) bag.on(header, 'focusin', () => renderHeader(duration));
+  // Keyboard focus must always reveal the navigation, even during the tour.
+  if (header) {
+    bag.on(header, 'focusin', () => renderHeader(headerEnd));
+    bag.on(header, 'focusout', () => queueMicrotask(() => {
+      previous = '';
+      render();
+    }));
+  }
 
   let lastTextTime = -1;
   function renderMessage(t, x, reduced) {
     if (!message) return;
-    const hold = reduced ? 1 : 1 - phase(x, 0, .045);
-    for (const block of message.children) block.style.opacity = String(hold);
+    // Three consecutive scroll intervals: left copy, header, right copy.
+    const progress = reduced ? 0 : x;
+    const headerStart = .024, headerStop = .056;
+    const leftExit = phase(progress, 0, headerStart);
+    const rightExit = phase(progress, headerStop, .024);
+    const [left, right] = message.children;
+    left.style.opacity = String(1 - leftExit);
+    left.style.transform = leftExit ? `translateX(calc(${-100 * leftExit}% - ${5 * leftExit}vw))` : '';
+    right.style.opacity = String(1 - rightExit);
+    right.style.transform = rightExit ? `translateY(${rightExit * 85}%)` : '';
     if (lastTextTime !== t) {
       lines.forEach((line, i) => {
         const progress = clamp((t - lineStarts[i]) / .8, 0, 1);
@@ -92,39 +120,97 @@
       });
       lastTextTime = t;
     }
-    renderHeader(reduced || x > 0 ? duration : t);
+    // Scrub the actual entrance backwards. Restore it as the next section arrives.
+    const travel = clamp((progress - headerStart) / (headerStop - headerStart), 0, 1) * (1 - headerReturn);
+    const reverseTime = headerEnd - travel * (headerEnd - controlStarts[0]);
+    renderHeader(Math.min(t, reverseTime));
   }
 
-  // This is a separate shot. The drawing holds its own geometry while the
-  // photograph is revealed through a rectangular opening, never an arch morph.
+  // Continue the frontal drawing through the actual rectangular door.
+  // Camera, photo aperture and leaf projections use a single scroll value.
+  const projectedBounds = points => ({
+    left: Math.min(...points.map(p=>p[0])),
+    right: Math.max(...points.map(p=>p[0])),
+    top: Math.min(...points.map(p=>p[1])),
+    bottom: Math.max(...points.map(p=>p[1]))
+  });
+  const pathData = points => 'M'+points.map(p=>p.join(',')).join('L')+'Z';
   function revealCorridor(f, reduced) {
     if (!photoReady) return;
-    access.door.style.opacity = String(1-phase(f,0,.135));
-    if (reduced) {
+    if (reduced || f <= 0 || !lastCamera) {
+      access.root.removeAttribute('transform');
+      access.passageActive(false);
+      leaves.style.display = 'none';
       corridor.style.removeProperty('opacity');
       corridor.style.removeProperty('clip-path');
       photograph.style.removeProperty('transform');
       svg.style.removeProperty('opacity');
+      stage.dataset.doorOpen = '0.0000';
+      stage.dataset.zoom = '1.0000';
       return;
     }
-    const { width: w, height: h, opening: {side,above,below} } = frame;
-    const dissolve = phase(f, .135, .215);
-    const open = phase(f, .28, .64);
-    const bounds = corridor.dataset.arch.split(' ').map(Number);
+
+    const { width:w, height:h, unit, svgX, svgY, vx, vy } = frame;
+    const screen = ([x,y]) => [svgX+(x-vx)*unit, svgY+(y-vy)*unit];
+    const toSvg = ([x,y]) => [vx+(x-svgX)/unit,vy+(y-svgY)/unit];
+    const swing = phase(f, 0, .345);
+    const geo = access.passageGeometry(lastCamera,swing);
+    const base = projectedBounds(geo.aperture.map(screen));
+    const center = [(base.left+base.right)/2,(base.top+base.bottom)/2];
+    const doorW = base.right-base.left, doorH = base.bottom-base.top;
+    const maxZoom = Math.max((w+4)/doorW,(h+4)/doorH);
+    // Cubic Hermite in log scale. Match the approach velocity at the
+    // threshold and keep moving right through the last scroll sample.
+    const logEnd = Math.log(maxZoom);
+    const entry = lastCamera.exitRate*(1-drawingEnd)/drawingEnd;
+    const travel = smooth(f) + f*(1-f)*((1-f)*entry/logEnd - f*.68);
+    const zoom = Math.exp(logEnd*travel);
+    const pan = smooth(f);
+    const target = [center[0]+(w/2-center[0])*pan,center[1]+(h/2-center[1])*pan];
+    const move = ([x,y]) => [target[0]+(x-center[0])*zoom,target[1]+(y-center[1])*zoom];
+    const map = point => move(screen(point));
+    const c = toSvg(center), t = toSvg(target);
+    access.root.setAttribute('transform',`translate(${t[0]} ${t[1]}) scale(${zoom}) translate(${-c[0]} ${-c[1]})`);
+    access.passageActive(true);
+
+    const full = projectedBounds(geo.aperture.map(map));
+    const left = clamp(full.left,0,w), right = clamp(full.right,0,w);
+    const top = clamp(full.top,0,h), bottom = clamp(full.bottom,0,h);
+    const complete = left===0 && right===w && top===0 && bottom===h;
+    corridor.style.clipPath = complete ? 'none' : `inset(${top}px ${w-right}px ${h-bottom}px ${left}px)`;
+    corridor.style.opacity = '1';
+
+    // Follow the moving doorway even after one edge leaves the viewport.
+    // On portrait screens, use the remaining height to keep pushing forward
+    // after the full width is visible. End on the original START exactly.
     const nw = photograph.naturalWidth, nh = photograph.naturalHeight;
-    const ax = (bounds[0]+bounds[2]) * nw/2, ay = (bounds[1]+bounds[3]) * nh/2;
-    const insetX = Math.max(0,w/2-side)*(1-open);
-    const top = Math.max(0,h/2-above)*(1-open);
-    const bottom = Math.max(0,h/2-below)*(1-open);
-    // Let the whole fixed arch read before expanding to the agreed START crop.
-    const apertureW = w-2*insetX, apertureH = h-top-bottom;
-    const scale = Math.max(apertureW/nw, apertureH/nh)*1.015;
-    const tx = clamp(w/2-ax*scale, w-insetX-nw*scale, insetX);
-    const ty = clamp((top+h-bottom)/2-ay*scale, h-bottom-nh*scale, top);
+    const bounds = corridor.dataset.arch.split(' ').map(Number);
+    const ax = (bounds[0]+bounds[2])*nw/2, ay = (bounds[1]+bounds[3])*nh/2;
+    const endFit = Math.max(w/nw,h/nh);
+    const widthFit = w/doorW;
+    // Leave room for forward travel once both jambs are off screen.
+    // The 1.5% START overscan is spent at the end on narrow viewports.
+    const startFit = doorW/nw;
+    const finalScale = endFit*1.015;
+    const narrow = widthFit < maxZoom/1.015;
+    const grow = clamp((zoom-widthFit)/(maxZoom-widthFit),0,1);
+    const fit = narrow
+      ? Math.min(startFit*zoom,w/nw)+(finalScale-w/nw)*grow
+      : startFit*Math.pow(finalScale/startFit,travel);
+    const scale = f===1 ? finalScale : Math.max(fit,(right-left)/nw,(bottom-top)/nh);
+    const tx = clamp(target[0]-ax*scale,right-nw*scale,left);
+    const ty = clamp(target[1]-ay*scale,bottom-nh*scale,top);
     photograph.style.transform = `translate3d(${tx}px,${ty}px,0) scale(${scale})`;
-    corridor.style.clipPath = open === 1 ? 'none' : `inset(${top}px ${insetX}px ${bottom}px)`;
-    corridor.style.opacity = String(dissolve);
-    svg.style.opacity = String(1-phase(f, .34, .57));
+
+    leaves.style.display = 'block';
+    leaves.setAttribute('viewBox',`0 0 ${w} ${h}`);
+    leafLeft.setAttribute('d',pathData(geo.left.map(map)));
+    leafRight.setAttribute('d',pathData(geo.right.map(map)));
+    leafHandle.setAttribute('d',pathData(geo.handle.map(map)));
+    // No white drawing remains once the open portal is outside the viewport.
+    svg.style.opacity = String(1-phase(f,.77,.17));
+    stage.dataset.doorOpen = swing.toFixed(4);
+    stage.dataset.zoom = zoom.toFixed(4);
   }
 
   // Keep the entire supplied drawing intact in one world-space plane.
@@ -282,10 +368,13 @@
   }
 
   function pose(p, x, camera) {
-    const fade = 1 - phase(x,.405,.113);
-    plane.style.opacity = String(fade * (1 - 0.78 * p));
-    building.style.opacity = String(fade);
-    if (!fade) {
+    // Clear the logo drafting plane as the house starts growing. Let the
+    // extruded mark hand off slightly later so the door retains its anchor.
+    const planeFade = 1 - phase(x,.19,.125);
+    const volumeFade = 1 - phase(x,.235,.145);
+    plane.style.opacity = String(planeFade * (1 - 0.78 * p));
+    building.style.opacity = String(volumeFade);
+    if (!volumeFade) {
       volume.setAttribute('display', 'none');
       return;
     }
@@ -337,17 +426,18 @@
     const p = camPhase(x, 0, .185);
     const front = phase(x, .694, .306);
     const t = reduced ? duration : Math.max(elapsed, duration * smooth(x / .084));
-    const key = `${t}:${total}:${x}`;
+    const key = `${t}:${total}:${x}:${headerReturn}`;
     if (key === previous) return;
     previous = key;
     if (!frame) measureFrame();
     if (t !== drawnTime) {
-      draw(mix(firstStroke, drawingDuration, t / duration));
+      draw(t * (drawingDuration / duration));
       drawnTime = t;
     }
     const poseKey = `${x}:${frame.unit}:${frame.width}:${frame.height}`;
     if (poseKey !== lastPose) {
       const camera = access.camera(x,p,frame,faceAnchor);
+      lastCamera = camera;
       pose(p,x,camera);
       access.render(x,camera);
       lastPose = poseKey;
@@ -355,7 +445,7 @@
     renderMessage(t, x, reduced);
     revealCorridor(passage, reduced);
     stage.dataset.state = reduced ? 'static' : t < duration - 1e-6 ? 'drawing'
-      : passage >= .92 ? 'corridor' : passage > 0 ? 'reveal'
+      : passage >= 1 ? 'corridor' : passage > .345 ? 'zoom' : passage > 0 ? 'opening'
       : front > .999 ? 'frontal' : front > 0 ? 'approach' : x >= .63 ? 'elevation'
       : x >= .442 ? 'facades' : x >= .209 ? 'door' : x > .185 ? 'portico' : p > 0 ? 'volume' : 'finished';
     stage.dataset.progress = p.toFixed(4);
@@ -378,7 +468,7 @@
     manual = false;
     if (!frame) measureFrame();
     const offset = window.scrollY - frame.top;
-    if (offset > 0) renderHeader(duration);
+    headerReturn = clamp((offset - frame.range) / (frame.height * .35), 0, 1);
     scroll.t = reducedMotion() ? 0 : clamp(offset / frame.range, 0, 1);
     opening?.classList.toggle('in-intro', offset < frame.range + frame.height*.94);
     // A landing on an anchor or a restored page can be outside the observer.
@@ -406,8 +496,8 @@
     photograph.src = corridor.dataset.src;
   }
   window.naIntro = {
-    seek(seconds, progress = 0) { headerFinished = false; manual = true; elapsed = clamp(seconds, 0, duration); scroll.x = scroll.t = clamp(progress, 0, 1); render(); },
-    play() { headerFinished = false; manual = false; elapsed = 0; onScroll(); },
+    seek(seconds, progress = 0) { headerReturn = 0; manual = true; elapsed = clamp(seconds, 0, duration); scroll.x = scroll.t = clamp(progress, 0, 1); render(); },
+    play() { manual = false; elapsed = 0; onScroll(); },
     get settled() { return manual || reducedMotion() || (scroll.x === scroll.t && scroll.v === 0); },
     destroy: bag.dispose,
   };

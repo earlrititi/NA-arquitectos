@@ -235,7 +235,12 @@ window.createAccessV08 = function createAccessV08(svg, phase) {
     const focus = lerp(-84,0,move), height = lerp(138,eye,move); const planHold=phase(x,.19,.12)*(1-phase(x,.31,.42));
     const wide = lerp(Math.min(w*.86/3100,h*.70/1800),Math.min(w*.90/1250,h*.72/410),phase(x,.31,.42));
     const base = 1 - .13*rise + .17*site;
-    const scale = base * Math.pow(wide/(unit*attach*base),travel) * Math.pow(px/wide,move);
+    // Preserve the original framing at the threshold, with forward velocity
+    // carried through to the next shot. Only the last approach is retimed.
+    const exitRate = 2;
+    const runIn = (1-x)*phase(x,.74,.26);
+    const scale = base * Math.pow(wide/(unit*attach*base),travel)
+      * Math.pow(px/wide,move) * Math.exp(-exitRate*runIn);
     const az = lerp(-.2*rise-.018*site,-Math.PI/12*(1-turn),travel);
     // Match the supplied oblique logo pose at x=.185 (about 52 degrees
     // above horizontal), then descend without ever pitching back upwards.
@@ -257,7 +262,7 @@ window.createAccessV08 = function createAccessV08(svg, phase) {
         face.y-d*relief*q*attach
       ],sill+(height+(z-height)*q)*attach+lift);
     };
-    return { projectLogo, project, az, move, width:face.width*scale*unit };
+    return { projectLogo, project, az, move, exitRate, width:face.width*scale*unit };
   }
 
   function render(x, camera) {
@@ -296,5 +301,34 @@ window.createAccessV08 = function createAccessV08(svg, phase) {
       if (d!==part.d) { node.setAttribute('d',d); part.d=d; }
     }
   }
-  return { camera, render, framing, door };
+  // Separate physical leaves from the fixed glazing. The rectilinear
+  // opening is the centre bay below the transom; the distant hall arch is
+  // a different architectural element and never rotates.
+  function passageGeometry(camera, amount) {
+    const half = rail - 1.5;
+    // At full opening each leaf aligns with the sight line to its hinge.
+    const angle = amount * (Math.PI/2 + Math.atan(half*perspective/(1+depth*perspective)));
+    const project = camera.project;
+    const panel = (side, x, z) => {
+      const hinge = side * half;
+      const distance = Math.abs(x - hinge);
+      return project([hinge - side * distance * Math.cos(angle),
+        depth + distance * Math.sin(angle), z]);
+    };
+    const left = box(-half, 0, 3, transom).map(([x,z]) => panel(-1,x,z));
+    const right = box(0, half, 3, transom).map(([x,z]) => panel(1,x,z));
+    const handle = [...pull,...pull.map(([x,z])=>[x+2,z]).reverse(),pull[0]]
+      .map(([x,z]) => panel(-1,x,z));
+    return {
+      aperture: on(depth,box(-half,half,3,transom)).map(project),
+      left, right, handle
+    };
+  }
+  function passageActive(active) {
+    for (const id of ['v08-junta','v08-tirador']) {
+      const node = door.querySelector('#'+id);
+      node.style.visibility = active ? 'hidden' : '';
+    }
+  }
+  return { camera, render, framing, door, root, passageGeometry, passageActive };
 };
