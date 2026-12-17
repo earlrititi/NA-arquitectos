@@ -1,0 +1,129 @@
+/* The home page and the technical view share a single, native scroll range. */
+#journey {
+  background: #fff;
+  color: #234765;
+  position: relative;
+  isolation: isolate;
+  overflow-anchor: none;
+}
+#journey:empty { display: none; }
+#journey.is-ready { height: 680vh; height: 680svh; }
+/* A link to the completed elevation, in the same native scroll range. */
+#puerta-n, #alzado-v08 { position: absolute; pointer-events: none; }
+#puerta-n { top: calc((100% - 100svh) * .27); }
+#alzado-v08 { top: calc((100% - 100svh) * .54); }
+#stage {
+  position: sticky;
+  top: 0;
+  display: grid;
+  place-items: center;
+  height: 100vh;
+  height: 100svh;
+  overflow: hidden;
+  overflow: clip;
+}
+#stage > svg {
+  display: block;
+  width: min(96vw, 1240px, 136svh);
+  height: auto;
+  overflow: visible;
+}
+#arquitectos, #journey .scroll-cue {
+  position: absolute;
+  left: 0;
+  right: 0;
+  margin: 0;
+  text-align: center;
+  font: 10px/1.5 Arial, sans-serif;
+  letter-spacing: .16em;
+  pointer-events: none;
+}
+#arquitectos {
+  bottom: max(10.5svh, 76px);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 2.5px;
+}
+#journey .scroll-cue { bottom: max(18px, env(safe-area-inset-bottom)); color: #536d80; }
+#journey .scroll-cue span { display: block; font-size: 17px; margin-top: 3px; }
+#corridor { position: absolute; inset: 0; overflow: hidden; pointer-events: none; opacity: 0; }
+#corridor[hidden] { display: none; }
+#corridor img {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: auto;
+  height: auto;
+  max-width: none;
+  transform-origin: 0 0;
+}
+
+#acceso-v08 { stroke: currentColor; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+#acceso-v08 path { vector-effect: non-scaling-stroke; stroke-width: calc(.85px * var(--pen, 1)); }
+#acceso-v08 .sil { stroke-width: calc(1.25px * var(--pen, 1)); }
+#acceso-v08 .hi { stroke-width: calc(1.55px * var(--pen, 1)); }
+#acceso-v08 .lo { stroke: #648299; stroke-width: calc(.65px * var(--pen, 1)); }
+#acceso-v08 .dash { stroke: #7d99ae; stroke-width: calc(.6px * var(--pen, 1)); stroke-dasharray: 11 4 2 4; }
+#acceso-v08 .fo { stroke: none; fill: #fff; }
+
+/* Keep the existing navigation usable over the drawing, photograph and hero. */
+.home-opening { position: relative; }
+.home-opening:has(.is-ready) > .nav {
+  --nav-size: 95px;
+  position: sticky;
+  height: var(--nav-size);
+  margin-bottom: calc(-1 * var(--nav-size));
+  color: #234765;
+  border: none;
+  background: linear-gradient(white 65%, rgba(255,255,255,.92) 80%, transparent);
+}
+.home-opening:has(.is-ready).on-photo > .nav {
+  color: white;
+  background: linear-gradient(rgba(12,23,26,.59), rgba(12,23,26,.31) 62%, transparent);
+}
+.page-inicio:has(.home-opening.in-intro) .concept-tag { display: none; }
+.skip-intro:not(:focus) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.skip-intro:focus {
+  position: fixed;
+  z-index: 20;
+  top: 12px;
+  left: 12px;
+  background: white;
+  color: #234765;
+  padding: 12px 18px;
+}
+@media (max-width: 650px) {
+  .home-opening:has(.is-ready) > .nav { --nav-size: 76px; }
+  #stage > svg { width: 98vw; }
+  #acceso-v08 .sil { stroke-width: calc(1.05px * var(--pen, 1)); }
+  #acceso-v08 .hi { stroke-width: calc(1.3px * var(--pen, 1)); }
+  #acceso-v08 path { stroke-width: calc(.75px * var(--pen, 1)); }
+}
+@media (max-height: 580px) {
+  .home-opening:has(.is-ready) > .nav { --nav-size: 58px; }
+  .home-opening .monogram { font-size: 39px; }
+  .home-opening .menu-toggle { top: 10px; }
+  .home-opening .lang { top: 23px; }
+  .home-opening .navigation { top: 58px; }
+  #stage > svg { width: min(96vw, 107svh); }
+  #arquitectos { display: none; }
+  #journey .scroll-cue { bottom: 4px; }
+  #journey .scroll-cue span { display: inline; margin-left: .5em; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html:has(#journey) { scroll-behavior: auto; }
+  #journey.is-ready, #stage { height: auto; }
+  #puerta-n, #alzado-v08 { top: 0; }
+  #stage { position: relative; padding-top: 85px; }
+  #stage > svg { margin-block: 4svh; }
+  #journey .scroll-cue, #arquitectos { display: none; }
+  #corridor:not([hidden]) { position: relative; width: 100%; opacity: 1; }
+  #corridor img { position: relative; display: block; width: 100%; height: 70svh; object-fit: cover; }
+  .home-opening:has(.is-ready) > .nav { position: absolute; transition: none; }
+}
