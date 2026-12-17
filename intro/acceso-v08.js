@@ -159,19 +159,6 @@ window.createAccessV08 = function createAccessV08(svg, phase) {
     trace([[c-76,513],[c+76,513],[c+76,508]],.55,.07,"lo");
     trace([[c-3,365],[c-3,505]],.56,.07,"lo");
   }
-  // Landscaping is drawn as individual continuous leaf and shrub polylines.
-  for(const c of [505,993,1456]){
-    for(let i=0;i<9;i++){
-      const dx=(i-4)*15, h=78-Math.abs(i-4)*8;
-      trace([[c,572],[c+dx*.38,572-h*.65],[c+dx,572-h],[c+dx*.72,572-h*.35],[c,572]],.56+i*.006,.08,'lo');
-    }
-  }
-  for(const c of [395,440,555,605,655,705,755,805,855,905,1505,1555,1605,1655,1705,1755,1805,1855,1905,1955]){
-    const pts=samples(40,u=>{const a=Math.PI*u;const r=1+.13*Math.sin(u*19*Math.PI);return [c-27*r*Math.cos(a),572-39*r*Math.sin(a)];});
-    trace(pts,.60,.075,'lo');
-  }
-  trace([[925,570],[936,490],[920,460],[936,490],[960,454]],.57,.08,'lo');
-  trace(samples(64,u=>{const a=u*2*Math.PI,r=1+.12*Math.sin(a*13);return [934+48*r*Math.cos(a),459+29*r*Math.sin(a)];}),.60,.10,'lo');
   for(const c of [214,710,914,1574,1769,1979]) rect(c-8,545,c+8,574,.62,'lo');
   // Build the portico around the completed door as the camera moves in.
   mask(porch,[[-pier,0,-19],[-pier,depth,-19],[-pier,depth,258],[-pier,0,258]],.398);
@@ -239,23 +226,27 @@ window.createAccessV08 = function createAccessV08(svg, phase) {
     const { width:w, height:h, unit, opening: {px} } = view;
     const site = phase(x,.117,.18);
     const travel = phase(x,.185,.10);
-    const turn = phase(x,.60,.13);
-    const move = phase(x,.73,.27);
+    const turn = phase(x,.32,.41);
+    const move = phase(x,.48,.52);
     const attach = face.width/(2*jamb);
     const sill = 0;
     const relief = phase(x,.185,.10);
     const extra = (face.height - lintel*attach) * (1-relief);
-    const focus = lerp(-84,0,move), height = lerp(138,eye,move); const planHold=phase(x,.19,.12)*(1-phase(x,.60,.13));
-    const wide = lerp(Math.min(w*.86/3100,h*.70/1800),Math.min(w*.90/1250,h*.72/410),phase(x,.60,.13));
+    const focus = lerp(-84,0,move), height = lerp(138,eye,move); const planHold=phase(x,.19,.12)*(1-phase(x,.31,.42));
+    const wide = lerp(Math.min(w*.86/3100,h*.70/1800),Math.min(w*.90/1250,h*.72/410),phase(x,.31,.42));
     const base = 1 - .13*rise + .17*site;
     const scale = base * Math.pow(wide/(unit*attach*base),travel) * Math.pow(px/wide,move);
-    const az = lerp(-.2*rise-.06*site,-Math.PI/12*(1-turn),travel);
-    const overhead = phase(x,.19,.12); const descend = phase(x,.60,.13); const k = lerp(lerp(Math.cos(.65*rise+.20*site),.985,overhead),0,descend);
+    const az = lerp(-.2*rise-.018*site,-Math.PI/12*(1-turn),travel);
+    // Match the supplied oblique logo pose at x=.185 (about 52 degrees
+    // above horizontal), then descend without ever pitching back upwards.
+    // Overlapping monotone eases keep the tilt moving through the handoff.
+    const tilt = .715*phase(x,0,.24) + (Math.PI/2-.715)*phase(x,.06,.94);
+    const k = x >= 1 ? 0 : Math.cos(tilt);
     const cam = Cam(az*180/Math.PI,k,scale);
     fit(cam,[[0,0,0]],361,93+18*rise*(1-site));
     const P = proj(cam);
     const cx = lerp(361,face.mid+focus*attach,travel);
-    const cy = lerp(93+43*site,face.y-440*attach*planHold,travel);
+    const cy = lerp(93+43*site,face.y-120*attach*planHold,travel);
     const cz = lerp(13*site,sill+height*attach,travel);
     const projectLogo = ([u,v],z=0) => P(u-cx,v-cy,z-cz);
     const project = ([u,d,z]) => {
@@ -277,8 +268,8 @@ window.createAccessV08 = function createAccessV08(svg, phase) {
     const drafting = 1-phase(x,.677,.105);
     guides.style.opacity = String(.8*drafting);
     dims.style.opacity = String(drafting);
-    wings.style.opacity = String(phase(x,.59,.12)*(1-phase(x,.813,.14)));
-    roofPlan.style.opacity = String(1-phase(x,.65,.10)); patio.style.opacity = wings.style.opacity;
+    wings.style.opacity = String(phase(x,.45,.20)*(1-phase(x,.813,.14)));
+    roofPlan.style.opacity = String(1-phase(x,.52,.21)); patio.style.opacity = wings.style.opacity;
     // The top plane disappears behind the cornice when the eye drops below it.
     aboveLintel.setAttribute('d',poly(on(0,box(-180,180,258,370)).map(project)));
     aperture.setAttribute('d',poly(on(0,frame).map(project)));
