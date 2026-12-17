@@ -71,17 +71,17 @@ window.createAccessV08 = function createAccessV08(svg, phase) {
   // CAD-01 roof plan: draw the full footprint before the elevation.
   root.insertBefore(roofPlan,wings);
   const planScale=251/136.3;
-  const planPoint=([x,y],z)=>[(853.1-x)*planScale,depth+(456.8-y)*planScale,z];
+  const planPoint=([x,y],z)=>[(x-853.1)*planScale,depth+(y-190)*planScale,z];
   const footprints=[
     [[784.95,456.8],[668.95,456.8],[668.95,477.1],[551.5,477.1],[551.5,494.5],[415.2,494.5],[381.85,535.1],[165.8,665.6],[70.1,497.4],[305,262.5],[415.2,221.9],[415.2,190],[551.5,190],[551.5,204.5],[668.95,204.5],[784.95,190],[784.95,456.8]],
     [[921.25,456.8],[1247.5,456.8],[1266.35,488.7],[1543.838,796.882],[1673.146,680.453],[1395.657,372.271],[1247.5,190],[921.25,190],[921.25,456.8]],
     [[784.95,190],[921.25,190],[921.25,456.8],[784.95,456.8],[784.95,190]]
   ];
   // Grow from the two portal corners into the axial barrel and then the wings.
-  const portalRear=456.8;
-  const axialEnd=190;
+  const portalRear=190;
+  const axialEnd=456.8;
   for(const side of [-1,1]){
-    const x=side<0?921.25:784.95;
+    const x=side<0?784.95:921.25;
     const start=[side*pier,0,258];
     const join=planPoint([x,portalRear],258);
     path(roofPlan,[start,join,planPoint([x,axialEnd],258)],.19,.13,'sil');
@@ -99,9 +99,9 @@ window.createAccessV08 = function createAccessV08(svg, phase) {
   });
   // Continuous construction chains start at the actual portal and branch
   // along the CAD wall runs; each stroke grows outward in object space.
-  for(const [side,run] of [[1,footprints[0]],[-1,footprints[1]]]){
+  for(const [side,run] of [[-1,footprints[0]],[1,footprints[1]]]){
     const anchor=[side*pier,0,258];
-    const chain=[anchor,[side*pier,depth,258],...run.map(p=>planPoint(p,232))];
+    const vertices=run.slice(0,-1); const j0=vertices.reduce((best,p,j)=>p[1]<vertices[best][1]?j:best,0); const ordered=[...vertices.slice(j0),...vertices.slice(0,j0),vertices[j0]]; const chain=[anchor,[side*pier,depth,258],...ordered.map(p=>planPoint(p,232))];
     path(roofPlan,chain,.205,.28,'sil');
     const baseChain=chain.map(([x,d,z])=>[x,d,-19]);
     path(roofPlan,baseChain,.23,.29,'lo');
@@ -255,7 +255,7 @@ window.createAccessV08 = function createAccessV08(svg, phase) {
     fit(cam,[[0,0,0]],361,93+18*rise*(1-site));
     const P = proj(cam);
     const cx = lerp(361,face.mid+focus*attach,travel);
-    const cy = lerp(93+43*site,face.y-120*attach*planHold,travel);
+    const cy = lerp(93+43*site,face.y-440*attach*planHold,travel);
     const cz = lerp(13*site,sill+height*attach,travel);
     const projectLogo = ([u,v],z=0) => P(u-cx,v-cy,z-cz);
     const project = ([u,d,z]) => {
