@@ -125,6 +125,55 @@ window.createAccessV08 = function createAccessV08(svg, phase) {
     [[215.1,674.3],[360.1,585.85],[421,516.25],[551.5,516.25],[667.5,494.5],[789.3,494.5],[789.3,754.05],[450,754.05],[450,857],[328.2,848.3],[238.3,796.1],[215.1,674.3]]
   ];
   siteRuns.forEach((r,i)=>path(roofPlan,r.map(p=>planPoint(p,-19)),.34+i*.015,.13,'lo'));
+  // Interior partitions and porch: schematic CAD construction, not surveyed.
+  const interior = mk('g',{id:'v08-interior-cad'},roofPlan);
+  const partitions = [
+    [[305,262.5],[415.2,494.5]],
+    [[415.2,221.9],[415.2,494.5]],
+    [[551.5,190],[551.5,477.1]],
+    [[668.95,204.5],[668.95,456.8]],
+    [[921.25,323.4],[1247.5,323.4]]
+  ];
+  partitions.forEach(([a,b],i)=>{
+    const t=.275+i*.012, dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy);
+    const off=p=>[p[0]-dy/L*7,p[1]+dx/L*7];
+    for(const z of [-19,232]){
+      path(interior,[a,b].map(p=>planPoint(p,z)),t,.12,'lo');
+      path(interior,[off(a),off(b)].map(p=>planPoint(p,z)),t+.025,.11,'lo');
+    }
+    for(const p of [a,b,off(a),off(b)])path(interior,[planPoint(p,-19),planPoint(p,232)],t+.035,.075,'lo');
+  });
+  const porchRuns=[[[932.85,567],[1243.15,567]],[[1204.607,550.147],[1533.518,915.44],[1727.479,740.797]]];
+  porchRuns.forEach((run,i)=>{
+    path(interior,run.map(p=>planPoint(p,225)),.32+i*.02,.14,'sil');
+    run.slice(1).forEach((b,j)=>{
+      const a=run[j];
+      for(let k=0;k<=3;k++){
+        const p=a.map((v,n)=>lerp(v,b[n],k/3));
+        path(interior,[planPoint(p,-19),planPoint(p,225)],.35+k*.012,.09,'lo');
+      }
+    });
+  });
+  const annotations=[];
+  function cadDim(a,b,offset,t){
+    const dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy);
+    const shift=(p,n)=>[p[0]-dy/L*n,p[1]+dx/L*n];
+    const A=shift(a,offset),B=shift(b,offset),z=235;
+    for(const p of [a,b]){
+      path(interior,[shift(p,0),shift(p,offset+12)].map(q=>planPoint(q,z)),t,.07,'lo');
+      const q=shift(p,offset);
+      path(interior,[[q[0]-5,q[1]-5],[q[0]+5,q[1]+5]].map(q=>planPoint(q,z)),t+.045,.035,'lo');
+    }
+    path(interior,[A,B].map(p=>planPoint(p,z)),t+.025,.09,'lo');
+    const label=mk('text',{fill:'#315b78',stroke:'none','font-size':'8','text-anchor':'middle','font-family':'monospace'},interior);
+    label.textContent=Math.round(L*planScale)+' u';
+    annotations.push({label,point:planPoint([(A[0]+B[0])/2,(A[1]+B[1])/2],z+9),t:t+.08});
+  }
+  cadDim([415.2,190],[551.5,190],-42,.35);
+  cadDim([551.5,190],[668.95,204.5],-42,.36);
+  cadDim([668.95,204.5],[784.95,190],-42,.37);
+  cadDim([932.85,456.8],[932.85,567],35,.38);
+  cadDim([932.85,567],[1243.15,567],40,.39);
   const X = x => (x-1220)*251/400;
   const Z = y => (542-y)*251/400;
   const trace = (pts,t=.44,span=.12,cls='') => line(wings,wall,pts.map(([x,y])=>[X(x),Z(y)]),t,span,cls);
@@ -275,6 +324,11 @@ window.createAccessV08 = function createAccessV08(svg, phase) {
     dims.style.opacity = String(drafting);
     wings.style.opacity = String(phase(x,.45,.20)*(1-phase(x,.813,.14)));
     roofPlan.style.opacity = String(1-phase(x,.52,.21)); patio.style.opacity = wings.style.opacity;
+    for(const {label,point,t} of annotations){
+      const p=project(point);
+      label.setAttribute('x',p[0]); label.setAttribute('y',p[1]);
+      label.style.opacity=String(phase(x,t,.06));
+    }
     // The top plane disappears behind the cornice when the eye drops below it.
     aboveLintel.setAttribute('d',poly(on(0,box(-180,180,258,370)).map(project)));
     aperture.setAttribute('d',poly(on(0,frame).map(project)));
