@@ -1,1 +1,214 @@
-(()=>{const data=window.NAProjects||[],stage=document.querySelector('.orbit-stage'),world=document.querySelector('.orbit-world');if(!data.length||!stage)return;const n=data.length,reduce=matchMedia('(prefers-reduced-motion: reduce)'),title=document.querySelector('#orbit-title'),count=document.querySelector('#orbit-count'),expand=document.querySelector('#orbit-expand'),desc=document.querySelector('#orbit-description'),photos=document.querySelector('#orbit-photos');let pos=0,target=0,active=-1,drag=null,raf=0,hovering=false,paused=false,selected=false,last=0,hold=0,speed=1;const scales=data.map(()=>1);const hoverMedia=matchMedia("(hover: hover) and (pointer: fine)");const geometry=panels=>panels.map(b=>b.offsetHeight);const mod=x=>((x%n)+n)%n;const panels=data.map((p,i)=>{const b=document.createElement('button');b.type='button';b.className='orbit-panel';b.setAttribute('aria-label',p.title);const s=document.createElement('span');s.className='orbit-stack';p.photos.slice(0,1).reverse().forEach((src,j,a)=>{const layer=document.createElement('span');layer.className='orbit-layer';layer.style.setProperty('--layer',a.length-1-j);const im=new Image();im.src=src;im.alt='';im.loading='lazy';layer.append(im);s.append(layer)});b.append(s);const cap=document.createElement('span');cap.className='orbit-caption';cap.textContent=p.title;b.append(cap);b.addEventListener('click',()=>{if(drag?.moved)return;selected=true;desc.hidden=false;expand.setAttribute("aria-expanded","true");const d=mod(i-target+n/2)-n/2;target+=d;wake()});b.addEventListener('pointermove',e=>{if(reduce.matches)return;const r=b.getBoundingClientRect();b.style.setProperty('--px',((e.clientX-r.left)/r.width-.5)*18+'px');b.style.setProperty('--py',((e.clientY-r.top)/r.height-.5)*18+'px')});world.append(b);return b});function update(i){if(i===active)return;active=i;title.textContent=data[i].title;count.textContent=String(i+1).padStart(2,'0')+' / '+n;photos.replaceChildren(...data[i].photos.map(src=>{const im=new Image();im.src=src;im.alt=data[i].title;im.loading='lazy';return im}));}function render(now){raf=0;const dt=Math.min(50,now-(last||now));last=now;speed+=((selected||paused?0:hoverMedia.matches && !reduce.matches && stage.dataset.preview ? .48 : 1)-speed)*(1-Math.exp(-dt/240));if(!reduce.matches&&!paused&&!selected&&!drag)target+=dt*.00043*speed;pos=reduce.matches?target:pos+(target-pos)*(1-Math.exp(-dt/125));if(Math.abs(target-pos)<.0001)pos=target;const width=stage.clientWidth*.344,gap=stage.clientWidth*.0203,step=width+gap;const ds=panels.map((b,i)=>mod(i-pos+n/2)-n/2);scales.forEach((v,i)=>scales[i]+=( (hoverMedia.matches&&!reduce.matches&&stage.dataset.preview===String(i)?1.12:1)-v)*(1-Math.exp(-dt/160)));const order=ds.map((d,i)=>i).sort((a,b)=>ds[a]-ds[b]);const anchor=order.reduce((a,b)=>Math.abs(ds[a])<Math.abs(ds[b])?a:b);const xs=[];xs[anchor]=ds[anchor]*step;const k=order.indexOf(anchor);for(let j=k+1;j<order.length;j++){const a=order[j-1],b=order[j];xs[b]=xs[a]+gap+width*(scales[a]+scales[b])/2}for(let j=k-1;j>=0;j--){const a=order[j+1],b=order[j];xs[b]=xs[a]-gap-width*(scales[a]+scales[b])/2}panels.forEach((b,i)=>{const d=mod(i-pos+n/2)-n/2,a=d*.16;const visible=Math.abs(d)<6;b.orbitFrame={x:xs[i],z:-(1-Math.cos(a))*320,scale:scales[i],visible};b.style.visibility=visible?'visible':'hidden';b.tabIndex=visible?0:-1;b.style.transform='translate(-50%,-50%) translate3d('+xs[i]+'px,0,'+(-(1-Math.cos(a))*320)+'px) scale('+scales[i]+')';b.style.zIndex=String(100-Math.round(Math.abs(d)*10));b.style.opacity=String(Math.max(0,1-Math.max(0,Math.abs(d)-2)*.12))});update(mod(Math.round(pos)));stage.dispatchEvent(new Event("orbitframe"));if(Math.abs(target-pos)>.0001||Math.abs(speed-(selected||paused?0:stage.dataset.preview?.48:1))>.005||scales.some((v,i)=>Math.abs(v-(stage.dataset.preview===String(i)?1.12:1))>.001)||(!reduce.matches&&!paused&&!selected&&!document.hidden))wake()}function wake(){if(!raf)raf=requestAnimationFrame(render)}function move(d){hold=performance.now()+3500;target=Math.round(target)+d;wake()}document.querySelector('#orbit-prev').onclick=()=>move(-1);document.querySelector('#orbit-next').onclick=()=>move(1);stage.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();move(e.key==='ArrowLeft'?-1:1)}});stage.addEventListener('pointerdown',e=>{hold=performance.now()+3500;drag={x:e.clientX,start:target,moved:false,id:e.pointerId}});stage.addEventListener('pointermove',e=>{if(!drag||drag.id!==e.pointerId)return;const dx=e.clientX-drag.x;if(Math.abs(dx)>8){drag.moved=true;stage.setPointerCapture(e.pointerId)}if(drag.moved){target=drag.start-dx/Math.min(250,stage.clientWidth*.3);wake()}});function end(){if(!drag)return;target=Math.round(target);wake();setTimeout(()=>drag=null,0)}stage.addEventListener('pointerup',end);stage.addEventListener('pointercancel',end);expand.onclick=()=>{desc.hidden=!desc.hidden;selected=!desc.hidden;wake();expand.setAttribute('aria-expanded',String(!desc.hidden))};stage.addEventListener("keydown",e=>{if(e.key==="Escape"){selected=false;desc.hidden=true;expand.setAttribute("aria-expanded","false");wake()}});stage.addEventListener("pointerleave",()=>{hovering=false;wake()});stage.addEventListener("focusin",()=>{hovering=true});stage.addEventListener("focusout",e=>{if(!stage.contains(e.relatedTarget)){hovering=false;wake()}});const pause=document.createElement("button");pause.type="button";pause.textContent="Ⅱ";pause.setAttribute("aria-label","Pausar movimiento");pause.onclick=()=>{paused=!paused;pause.textContent=paused?"▶":"Ⅱ";pause.setAttribute("aria-label",paused?"Reanudar movimiento":"Pausar movimiento");wake()};document.querySelector(".orbit-controls").append(pause);if(reduce.matches)pause.hidden=true;document.addEventListener("visibilitychange",()=>{last=0;if(!document.hidden)wake()});window.addEventListener('resize',wake);wake()})();
+(() => {
+  const data = window.NAProjects;
+  const stage = document.querySelector('.orbit-stage');
+  if (!stage || !data?.length) return;
+  const world = stage.querySelector('.orbit-world');
+  const dialog = document.querySelector('#orbit-description');
+  const photos = document.querySelector('#orbit-photos');
+  const title = document.querySelector('#orbit-title');
+  const en = document.documentElement.lang === 'en';
+  const label = project => project.title
+    .replace(/\b(Del|En|De|Los|Las|La)\b/g, word => word.toLowerCase())
+    .replace(/\bVpp\b/, 'VPP').replace(/\bRt\b/, 'RT').replace(/\bNp\b/, 'NP')
+    .replace(/\bRio\b/, 'Río').replace(/\bAvila\b/, 'Ávila').replace(/\bTorrejon\b/, 'Torrejón');
+  const view = en ? 'View project' : 'Ver proyecto';
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  if (en) {
+    stage.setAttribute('aria-label','Project gallery');
+    document.querySelector('#orbit-expand').setAttribute('aria-label','Close project');
+  }
+  const mod = x => ((x % data.length) + data.length) % data.length;
+  const distance = x => mod(x + data.length / 2) - data.length / 2;
+  const start = Math.max(0, data.findIndex(p => p.slug === 'casa-del-bosque'));
+  let position = start, target = start + (reduce.matches ? 0 : .038), selected = start, hover = -1;
+  let drag = null, suppressClick = false, paused = false, holdUntil = 0;
+  let last = 0, raf = 0, speed = .38, inView = true;
+  let width, card, gap, step, height, bend, radius;
+
+  function openProject(i) {
+    position = target = i;
+    hover = -1;
+    speed = 0;
+    title.textContent = label(data[i]);
+    photos.replaceChildren(...data[i].photos.map((src,j) => {
+      const img = new Image();
+      img.src = src;
+      img.alt = label(data[i]) + ' · ' + (j + 1);
+      return img;
+    }));
+    dialog.showModal();
+    dialog.scrollTop = 0;
+    wake();
+  }
+
+  const panels = data.map((project,i) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'orbit-panel';
+    button.setAttribute('aria-haspopup','dialog');
+    button.setAttribute('aria-label', view + ' · ' + label(project));
+    const img = new Image();
+    img.alt = '';
+    img.draggable = false;
+    img.decoding = 'async';
+    const copy = document.createElement('span');
+    copy.className = 'orbit-copy';
+    const name = document.createElement('strong');
+    name.textContent = label(project);
+    const cta = document.createElement('span');
+    cta.className = 'orbit-cta';
+    cta.textContent = view;
+    copy.append(name, cta);
+    button.append(img, copy);
+    button.addEventListener('click', e => {
+      if (!suppressClick || !e.detail) openProject(i);
+    });
+    button.addEventListener('pointermove', e => {
+      if (e.pointerType === 'mouse' && hover !== i && !drag && !dialog.open) { hover = i; wake(); }
+    });
+    button.addEventListener('pointerleave', () => {
+      if (hover === i) { hover = -1; wake(); }
+    });
+    world.append(button);
+    return button;
+  });
+
+  // One shared curve across the entire strip. The centre is 3:4 and the
+  // outer edges are about 28% taller. All panels keep their horizontal pitch.
+  function resize() {
+    width = stage.clientWidth;
+    // Use the available screen height, including headroom for the taller edge cards.
+    card = Math.min(width * .74, Math.max(130, stage.clientHeight * .525));
+    gap = card * .1;
+    step = card + gap;
+    height = card * 4 / 3;
+    radius = card * .064;
+    bend = Math.min(.28, .28 * width / (card * 5));
+    stage.style.setProperty('--card', card + 'px');
+    stage.style.setProperty('--radius', radius + 'px');
+    wake();
+  }
+
+  function paint() {
+    if (!width) return;
+    selected = mod(Math.round(position));
+    const active = hover >= 0 ? hover : selected;
+    panels.forEach((button, i) => {
+      const x = distance(i - position) * step;
+      const visible = Math.abs(x) < width / 2 + card / 2;
+      if (!visible) {
+        if (!button.hidden) {
+          button.hidden = true;
+          button.classList.remove('is-active');
+        }
+        button.orbitFrame = null;
+        return;
+      }
+      if (button.hidden) button.hidden = false;
+      const img = button.firstElementChild;
+      if (!img.hasAttribute('src')) img.src = data[i].photos[0];
+      const tab = i === selected ? 0 : -1;
+      if (button.tabIndex !== tab) button.tabIndex = tab;
+      button.classList.toggle('is-active', i === active);
+      button.style.transform = 'translate3d(' + (x - card / 2) + 'px,-50%,0)';
+      const scaleAt = u => 1 + bend * Math.pow((x + u * card) * 2 / width, 2);
+      const left = scaleAt(-.5), right = scaleAt(.5);
+      const outer = Math.max(left,right);
+      const a = (1 - left / outer) * 50, b = (1 - right / outer) * 50;
+      button.style.height = height * outer + 'px';
+      button.style.clipPath = 'polygon(0 '+a+'%,100% '+b+'%,100% '+(100-b)+'%,0 '+(100-a)+'%)';
+      button.style.setProperty('--inset', (outer - Math.min(left,right)) * height / 2 + 'px');
+      button.orbitFrame = { x, card, height, bend, radius };
+    });
+    stage.dispatchEvent(new Event('orbitframe'));
+  }
+
+  function wake() {
+    if (!raf && !document.hidden && inView) raf = requestAnimationFrame(render);
+  }
+  function render(now) {
+    raf = 0;
+    const dt = last ? Math.min(now - last, 100) : 0;
+    last = now;
+    const auto = !reduce.matches && !paused && !drag && !dialog.open &&
+      !stage.matches(':focus-visible, :has(:focus-visible)') && now >= holdUntil;
+    // The recording advances by 0.38 panel spacings per second.
+    const desired = auto && hover < 0 ? .38 : 0;
+    speed += (desired - speed) * (1 - Math.exp(-dt / 90));
+    if (auto && speed > .001) target += speed * dt / 1000;
+    if (drag || reduce.matches || Math.abs(target-position) < .0001) position = target;
+    else position += (target - position) * (1 - Math.exp(-dt / 100));
+    paint();
+    if (position !== target || desired || (auto && speed > .001)) wake();
+    else last = 0;
+  }
+
+  let timer;
+  function hold() {
+    speed = 0;
+    holdUntil = performance.now() + 3000;
+    clearTimeout(timer);
+    timer = setTimeout(wake, 3010);
+    wake();
+  }
+  stage.addEventListener('keydown', e => {
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+      e.preventDefault();
+      stage.focus({preventScroll:true});
+      hover = -1;
+      target = Math.round(target) + (e.key === 'ArrowLeft' ? -1 : 1);
+      hold();
+    } else if (e.key === 'Enter' && e.target === stage) {
+      e.preventDefault();
+      openProject(mod(Math.round(target)));
+    } else if (e.code === 'Space' && e.target === stage) {
+      e.preventDefault();
+      paused = !paused;
+      if (!paused) stage.blur();
+      wake();
+    }
+  });
+  stage.addEventListener('focusin', wake);
+  stage.addEventListener('focusout', wake);
+  stage.addEventListener('pointerdown', e => {
+    if (!e.isPrimary || e.button !== 0) return;
+    suppressClick = false;
+    drag = { id:e.pointerId, x:e.clientX, start:position };
+    target = position;
+    speed = 0;
+    wake();
+  });
+  stage.addEventListener('pointermove', e => {
+    if (drag?.id !== e.pointerId) return;
+    const dx = e.clientX - drag.x;
+    if (!suppressClick && Math.abs(dx) < 6) return;
+    if (!suppressClick) stage.setPointerCapture(e.pointerId);
+    suppressClick = true;
+    hover = -1;
+    target = drag.start - dx / step;
+    wake();
+  });
+  function end(e) {
+    if (drag?.id !== e.pointerId) return;
+    drag = null;
+    if (suppressClick) target = Math.round(target);
+    hold();
+  }
+  stage.addEventListener('pointerup', end);
+  stage.addEventListener('pointercancel', end);
+  stage.addEventListener('lostpointercapture', end);
+  stage.addEventListener('pointerleave', () => { hover = -1; wake(); });
+  document.querySelector('#orbit-expand').onclick = () => dialog.close();
+  dialog.addEventListener('click', e => { if (e.target === dialog) dialog.close(); });
+  dialog.addEventListener('close', () => { hover = -1; hold(); });
+  reduce.addEventListener('change', wake);
+  document.addEventListener('visibilitychange', () => { last = 0; wake(); });
+  new IntersectionObserver(([entry]) => {
+    inView = entry.isIntersecting;
+    last = 0;
+    wake();
+  }).observe(stage);
+  new ResizeObserver(resize).observe(stage);
+  resize();
+  paint();
+})();

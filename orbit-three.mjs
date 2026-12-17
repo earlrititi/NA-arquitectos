@@ -1,19 +1,119 @@
 import * as T from './assets/three/three.module.min.js';
-const stage=document.querySelector('.orbit-stage'),world=stage.querySelector('.orbit-world'),data=window.NAProjects;
-if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
-try{
-const renderer=new T.WebGLRenderer({alpha:true,antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));renderer.outputColorSpace=T.SRGBColorSpace;renderer.domElement.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none';stage.prepend(renderer.domElement);
-const scene=new T.Scene(),camera=new T.PerspectiveCamera(42,1,.1,100),loader=new T.TextureLoader();camera.position.z=10;
-const geo=new T.PlaneGeometry(5.4,3.2,48,12),v=geo.attributes.position;for(let i=0;i<v.count;i++){const x=v.getX(i);v.setZ(i,-.045*x*x)}geo.computeVertexNormals();
-const groups=new Map(),pointer=new T.Vector2(),ray=new T.Raycaster();let hover=-1,inside=false;
-function create(i){const g=new T.Group();g.userData.index=i;data[i].photos.slice(0,1).forEach((url,j)=>{const mat=new T.MeshBasicMaterial({color:0xffffff,side:T.DoubleSide});mat.onBeforeCompile=shader=>{shader.vertexShader="varying vec2 vPanelUV;\n"+shader.vertexShader.replace("#include <uv_vertex>","#include <uv_vertex>\nvPanelUV=uv;");shader.fragmentShader="varying vec2 vPanelUV;\n"+shader.fragmentShader.replace("#include <clipping_planes_fragment>","#include <clipping_planes_fragment>\nvec2 q=abs((vPanelUV-0.5)*vec2(5.4,3.2))-vec2(2.66,1.56); if(length(max(q,0.0))+min(max(q.x,q.y),0.0)>0.04) discard;");};const mesh=new T.Mesh(geo,mat);mesh.position.z=-j*.13;g.add(mesh);loader.load(url,tex=>{if(!groups.has(i)||groups.get(i)!==g){tex.dispose();return}tex.colorSpace=T.SRGBColorSpace;const aspect=tex.image.width/tex.image.height,ratio=5.4/3.2;if(aspect>ratio){tex.repeat.x=ratio/aspect;tex.offset.x=(1-tex.repeat.x)/2}else{tex.repeat.y=aspect/ratio;tex.offset.y=(1-tex.repeat.y)/2}mat.map=tex;mat.needsUpdate=true;schedule()},undefined,()=>{});});groups.set(i,g);scene.add(g);return g}
-function remove(i,g){scene.remove(g);g.children.forEach(m=>{m.material.map?.dispose();m.material.dispose()});groups.delete(i)}
-stage.addEventListener('pointermove',e=>{const r=stage.getBoundingClientRect();pointer.set((e.clientX-r.left)/r.width*2-1,1-(e.clientY-r.top)/r.height*2);inside=e.pointerType==='mouse'});stage.addEventListener('pointerleave',()=>{inside=false;hover=-1;pointer.set(0,0)});
-const panels=[...world.querySelectorAll('.orbit-panel')];world.style.opacity='0';world.style.zIndex='2';stage.dataset.renderer='three';
-let lastW=0,lastH=0,frame=0;
-function schedule(){if(!frame)frame=requestAnimationFrame(draw)}function draw(){frame=0;const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h||document.hidden)return;if(w!==lastW||h!==lastH){lastW=w;lastH=h;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
-const scale=Math.min(1,w/850),visible=new Set();panels.forEach((b,i)=>{const f=b.orbitFrame;if(!f?.visible)return;visible.add(i);const g=groups.get(i)||create(i);const unit=2*10*Math.tan(T.MathUtils.degToRad(21))/h;g.position.set(f.x*unit,0,f.z*unit);g.rotation.y=0;const correction=(10-g.position.z)/10;g.position.x*=correction;g.scale.setScalar(w*.344/5.4*unit*correction*f.scale);g.children.forEach((mesh,j)=>{const open=hover===i&&inside;mesh.position.x=T.MathUtils.lerp(mesh.position.x,open?j*(.33+pointer.x*.15):0,.12);mesh.position.y=T.MathUtils.lerp(mesh.position.y,open?j*(.19+pointer.y*.12):0,.12);mesh.position.z=T.MathUtils.lerp(mesh.position.z,-j*(open?.32:.13),.12)});g.rotation.x=T.MathUtils.lerp(g.rotation.x,0,.12);});for(const [i,g] of groups)if(!visible.has(i))remove(i,g);
-scene.updateMatrixWorld(true);if(inside){ray.setFromCamera(pointer,camera);const hit=ray.intersectObjects([...groups.values()],true)[0];hover=hit?hit.object.parent.userData.index:-1}renderer.render(scene,camera)}
-renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();cancelAnimationFrame(frame);world.style.opacity='1';renderer.domElement.remove();stage.dataset.renderer='css'});stage.addEventListener("orbitframe",schedule);window.addEventListener("resize",schedule);document.addEventListener("visibilitychange",schedule);schedule();
-}catch(e){console.warn('Three gallery fallback',e)}
+
+const stage = document.querySelector('.orbit-stage');
+const panels = Array.from(stage.querySelectorAll('.orbit-panel'));
+
+function mount() {
+  const renderer = new T.WebGLRenderer({ alpha: true, antialias: true });
+  const canvas = renderer.domElement;
+  canvas.setAttribute('aria-hidden', 'true');
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  stage.prepend(canvas);
+  const scene = new T.Scene();
+  const camera = new T.OrthographicCamera(-1, 1, 1, -1, 0, 2);
+  camera.position.z = 1;
+  const geometry = new T.PlaneGeometry(1, 1, 32, 1);
+  const items = new Map();
+  let width = 0, height = 0, disposed = false;
+
+  // Screen coordinates keep the cards parallel and the gaps constant.
+  // Evaluate the arch at each vertex so it continues across card boundaries.
+  const vertexShader = `
+    uniform vec2 viewport;
+    uniform vec2 size;
+    uniform float offsetX;
+    uniform float bend;
+    varying vec2 vUv;
+    void main() {
+      vUv = uv;
+      float x = 2.0 * (offsetX + position.x * size.x) / viewport.x;
+      float y = 2.0 * position.y * size.y / viewport.y;
+      gl_Position = vec4(x, y * (1.0 + bend * x * x), 0.0, 1.0);
+    }
+  `;
+  const fragmentShader = `
+    uniform sampler2D photo;
+    uniform vec2 size;
+    uniform vec2 crop;
+    uniform float radius;
+    varying vec2 vUv;
+    void main() {
+      vec2 d = abs(vUv - 0.5) * size - 0.5 * size + radius;
+      float dist = length(max(d, 0.0)) + min(max(d.x, d.y), 0.0) - radius;
+      float aa = max(fwidth(dist), 0.001);
+      vec3 rgb = texture2D(photo, (vUv - 0.5) * crop + 0.5).rgb;
+      gl_FragColor = vec4(rgb, 1.0 - smoothstep(-aa, aa, dist));
+      #include <colorspace_fragment>
+    }
+  `;
+  function create(button) {
+    const img = button.firstElementChild;
+    const texture = new T.Texture(img);
+    texture.colorSpace = T.SRGBColorSpace;
+    texture.needsUpdate = true;
+    const ratio = img.naturalWidth / img.naturalHeight / .75;
+    const material = new T.ShaderMaterial({
+      vertexShader, fragmentShader, transparent: true, depthWrite: false,
+      uniforms: {
+        viewport:{value:new T.Vector2()}, size:{value:new T.Vector2()},
+        offsetX:{value:0}, bend:{value:0}, radius:{value:0},
+        photo:{value:texture}, crop:{value:new T.Vector2(Math.min(1,1/ratio),Math.min(1,ratio))}
+      }
+    });
+    const mesh = new T.Mesh(geometry,material);
+    mesh.frustumCulled = false;
+    items.set(button,mesh);
+    scene.add(mesh);
+    return mesh;
+  }
+  function remove(button,mesh) {
+    button.classList.remove('is-rendered');
+    scene.remove(mesh);
+    mesh.material.uniforms.photo.value.dispose();
+    mesh.material.dispose();
+    items.delete(button);
+  }
+  function draw() {
+    if (disposed || document.hidden) return;
+    const w = stage.clientWidth, h = stage.clientHeight;
+    if (!w || !h) return;
+    if (width !== w || height !== h) {
+      width = w;
+      height = h;
+      renderer.setSize(w,h,false);
+    }
+    for (const [button,mesh] of items) {
+      if (!button.orbitFrame) remove(button,mesh);
+    }
+    for (const button of panels) {
+      const frame = button.orbitFrame, img = button.firstElementChild;
+      if (!frame || !img.complete || !img.naturalWidth) continue;
+      const mesh = items.get(button) || create(button);
+      const uniforms = mesh.material.uniforms;
+      uniforms.viewport.value.set(w,h);
+      uniforms.size.value.set(frame.card,frame.height);
+      uniforms.offsetX.value = frame.x;
+      uniforms.bend.value = frame.bend;
+      uniforms.radius.value = frame.radius;
+    }
+    renderer.render(scene,camera);
+    for (const button of items.keys()) button.classList.add('is-rendered');
+  }
+  function fallback() {
+    disposed = true;
+    stage.removeEventListener('orbitframe',draw);
+    stage.removeEventListener('load',draw,true);
+    for (const [button,mesh] of items) remove(button,mesh);
+    geometry.dispose();
+    renderer.dispose();
+    canvas.remove();
+  }
+  canvas.addEventListener('webglcontextlost', fallback, {once:true});
+  stage.addEventListener('orbitframe',draw);
+  stage.addEventListener('load',draw,true);
+  try { draw(); } catch (error) { fallback(); throw error; }
+}
+
+if (panels.length) {
+  try { mount(); } catch (error) { console.warn('Galería en CSS',error); }
 }

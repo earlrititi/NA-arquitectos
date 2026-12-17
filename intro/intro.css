@@ -28,6 +28,57 @@
   height: auto;
   overflow: visible;
 }
+@media (prefers-reduced-motion: no-preference) {
+  .intro-loading .page-inicio .nav { opacity: 0; }
+}
+/* Keep the copy legible above the full-size drawing. */
+#stage .intro-message {
+  display: contents;
+  color: var(--na-blue, #28517d);
+  font: 550 min(4vw, 8svh, 90px)/.99 Inter, Arial, sans-serif;
+  letter-spacing: -.065em;
+  pointer-events: none;
+}
+.intro-message > span {
+  position: absolute;
+  z-index: 1;
+  paint-order: stroke fill;
+  -webkit-text-stroke: .085em white;
+  white-space: nowrap;
+  opacity: 0;
+}
+/* Each line rises through its own baseline without cutting off accents. */
+.intro-line {
+  display: block;
+  clip-path: inset(-.14em -.15em -.24em);
+}
+.intro-line > span {
+  display: block;
+  transform-origin: 50% 100%;
+}
+.intro-message > span:first-child { left: 5vw; top: 26%; }
+.intro-message > span:last-child { right: 5vw; bottom: 21%; text-align: right; }
+@media (aspect-ratio > 1/1) {
+  html:lang(en) #stage .intro-message { font-size: min(3.75vw, 8svh, 90px); }
+}
+@media (max-aspect-ratio: 1/1) {
+  #stage .intro-message { font-size: min(10vw, 6svh); }
+  @media (min-height: 581px) and (max-height: 720px) {
+    #stage .intro-message { font-size: min(10vw, 14svh - 58px); }
+  }
+  .intro-message > span:first-child { top: auto; bottom: calc(50% + min(32vw, 22svh)); }
+  .intro-message > span:last-child { bottom: auto; top: calc(50% + min(32vw, 22svh)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  #stage .intro-message > span {
+    position: static;
+    justify-self: start;
+    margin: 3svh 5vw;
+    opacity: 1;
+  }
+  #stage .intro-message > span:last-child { order: 1; justify-self: end; }
+  #stage #corridor { order: 2; }
+}
 #arquitectos, #journey .scroll-cue {
   position: absolute;
   left: 0;

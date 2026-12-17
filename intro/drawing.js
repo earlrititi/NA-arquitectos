@@ -6,6 +6,11 @@
   const stage = document.querySelector('#stage');
   const journey = document.querySelector('#journey');
   const opening = journey.closest('.home-opening');
+  const message = opening?.querySelector('.intro-message');
+  if (message) {
+    stage.prepend(message);
+    message.hidden = false;
+  }
   const signature = stage.querySelector('#arquitectos');
   journey.classList.add('is-ready');
   const svg = stage.querySelector('svg');
@@ -14,7 +19,10 @@
   const photograph = corridor?.querySelector('img');
   let photoReady = false, frame = null;
   const bag = disposer();
-  const duration = 7.2;
+  const drawingDuration = 7.2;
+  const duration = opening ? 5.2 : drawingDuration;
+  // Start the home page with the first guide strokes already visible.
+  const firstStroke = opening ? .18 : 0;
   const scroll = spring(0, { eps: .0001 });
   let elapsed = 0, manual = false, previous = '';
   const smooth = v => { v = clamp(v, 0, 1); return v * v * (3 - 2 * v); };
@@ -31,6 +39,60 @@
     frame.opening = access.framing(frame.width, frame.height);
     frame.range = Math.max(1, journey.offsetHeight - stage.offsetHeight);
     frame.top = journey.getBoundingClientRect().top + window.scrollY;
+  }
+
+  // One clock for the artwork, the two statements and the header.
+  const lines = message ? [...message.querySelectorAll('.intro-line > span')] : [];
+  const lineStarts = [2.4, 2.52, 2.88, 2.98];
+  const header = opening && document.querySelector('.page-inicio > .nav');
+  const controls = header ? [
+    ...header.querySelectorAll('.navigation a'),
+    header.querySelector('.lang'),
+    header.querySelector('.menu-toggle')
+  ] : [];
+  const controlStarts = [3.82, 3.95, 4.06, 4.16, 4.25, 4.33];
+  const brand = header?.querySelector('.identity');
+  let headerFinished = false;
+
+  function enter(node, progress, from, tilt = 0) {
+    if (progress === 1) {
+      node.style.removeProperty('opacity');
+      node.style.removeProperty('transform');
+      node.style.removeProperty('pointer-events');
+      return;
+    }
+    const rest = 1 - handEase(progress);
+    node.style.opacity = String(smooth(progress));
+    node.style.transform = `translateY(${from * rest}%)` +
+      (tilt ? ` perspective(12em) rotateX(${tilt * rest}deg)` : '');
+    if (header?.contains(node)) node.style.pointerEvents = progress < .2 ? 'none' : '';
+  }
+
+  function renderHeader(t) {
+    if (!header || headerFinished) return;
+    controls.forEach((node, i) => {
+      enter(node, clamp((t - controlStarts[i]) / .33, 0, 1), 32);
+    });
+    enter(brand, clamp(1 - (duration - t) / .54, 0, 1), -145);
+    headerFinished = t === duration;
+  }
+
+  // Never leave keyboard navigation or an early scroll waiting for the intro.
+  if (header) bag.on(header, 'focusin', () => renderHeader(duration));
+
+  let lastTextTime = -1;
+  function renderMessage(t, x, reduced) {
+    if (!message) return;
+    const hold = reduced ? 1 : 1 - phase(x, 0, .045);
+    for (const block of message.children) block.style.opacity = String(hold);
+    if (lastTextTime !== t) {
+      lines.forEach((line, i) => {
+        const progress = clamp((t - lineStarts[i]) / .8, 0, 1);
+        enter(line, progress, 86, -24);
+      });
+      lastTextTime = t;
+    }
+    renderHeader(reduced || x > 0 ? duration : t);
   }
 
   // This is a separate shot. The drawing holds its own geometry while the
@@ -280,7 +342,7 @@
     previous = key;
     if (!frame) measureFrame();
     if (t !== drawnTime) {
-      draw(t);
+      draw(mix(firstStroke, drawingDuration, t / duration));
       drawnTime = t;
     }
     const poseKey = `${x}:${frame.unit}:${frame.width}:${frame.height}`;
@@ -290,6 +352,7 @@
       access.render(x,camera);
       lastPose = poseKey;
     }
+    renderMessage(t, x, reduced);
     revealCorridor(passage, reduced);
     stage.dataset.state = reduced ? 'static' : t < duration - 1e-6 ? 'drawing'
       : passage >= .92 ? 'corridor' : passage > 0 ? 'reveal'
@@ -315,6 +378,7 @@
     manual = false;
     if (!frame) measureFrame();
     const offset = window.scrollY - frame.top;
+    if (offset > 0) renderHeader(duration);
     scroll.t = reducedMotion() ? 0 : clamp(offset / frame.range, 0, 1);
     opening?.classList.toggle('in-intro', offset < frame.range + frame.height*.94);
     // A landing on an anchor or a restored page can be outside the observer.
@@ -342,8 +406,8 @@
     photograph.src = corridor.dataset.src;
   }
   window.naIntro = {
-    seek(seconds, progress = 0) { manual = true; elapsed = clamp(seconds, 0, duration); scroll.x = scroll.t = clamp(progress, 0, 1); render(); },
-    play() { manual = false; elapsed = 0; onScroll(); },
+    seek(seconds, progress = 0) { headerFinished = false; manual = true; elapsed = clamp(seconds, 0, duration); scroll.x = scroll.t = clamp(progress, 0, 1); render(); },
+    play() { headerFinished = false; manual = false; elapsed = 0; onScroll(); },
     get settled() { return manual || reducedMotion() || (scroll.x === scroll.t && scroll.v === 0); },
     destroy: bag.dispose,
   };
