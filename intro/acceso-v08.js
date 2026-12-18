@@ -88,25 +88,29 @@ window.createAccessV08 = function createAccessV08(svg, phase) {
     path(roofPlan,[[side*pier,0,-19],planPoint([x,portalRear],-19),planPoint([x,axialEnd],-19)],.205,.15,'lo');
   }
   path(roofPlan,[[0,0,310],planPoint([853.1,portalRear],310),planPoint([853.1,axialEnd],310)],.20,.14,'sil');
+  // Open the left-hand junction wall so the central porch volume connects
+  // cleanly to the left wing. Preserve the remaining perimeter geometry.
+  const isOpenJunction = (a,b) => Math.abs(a[0]-784.95)<.01 && Math.abs(b[0]-784.95)<.01 && Math.abs(Math.abs(a[1]-b[1])-266.8)<.1;
   footprints.forEach((run,i)=>{
     const t=.245+i*.012;
-    path(roofPlan,run.map(p=>planPoint(p,232)),t,.15,'sil');
-    path(roofPlan,run.map(p=>planPoint(p,225)),t+.025,.15,'lo');
-    path(roofPlan,run.map(p=>planPoint(p,-19)),t+.045,.15,'lo');
-    run.slice(0,-1).forEach((p,j)=>{
-      path(roofPlan,[planPoint(p,-19),planPoint(p,232)],t+.045+j*.003,.07,'lo');
-    });
+    for(let j=0;j<run.length-1;j++){
+      const a=run[j],b=run[j+1];
+      if(isOpenJunction(a,b)) continue;
+      for(const [z,offset,cls] of [[232,0,'sil'],[225,.025,'lo'],[-19,.045,'lo']]) path(roofPlan,[planPoint(a,z),planPoint(b,z)],t+offset,.15,cls);
+      if(!(i===0||i===2) || !(Math.abs(a[0]-784.95)<.01||Math.abs(b[0]-784.95)<.01)) path(roofPlan,[planPoint(a,-19),planPoint(a,232)],t+.045+j*.003,.07,'lo');
+    }
   });
   // Continuous construction chains start at the actual portal and branch
   // along the CAD wall runs; each stroke grows outward in object space.
   for(const [side,run] of [[-1,footprints[0]],[1,footprints[1]]]){
     const anchor=[side*pier,0,258];
     const vertices=run.slice(0,-1); const j0=vertices.reduce((best,p,j)=>p[1]<vertices[best][1]?j:best,0); const ordered=[...vertices.slice(j0),...vertices.slice(0,j0),vertices[j0]]; const chain=[anchor,[side*pier,depth,258],...ordered.map(p=>planPoint(p,232))];
-    path(roofPlan,chain,.205,.28,'sil');
+    for(let j=1;j<chain.length;j++){const a=chain[j-1],b=chain[j];if(!(Math.abs(a[0]-b[0])<.01&&Math.abs(a[0]-planPoint([784.95,190],0)[0])<.01))path(roofPlan,[a,b],.205,.28,'sil');}
     const baseChain=chain.map(([x,d,z])=>[x,d,-19]);
-    path(roofPlan,baseChain,.23,.29,'lo');
+    for(let j=1;j<baseChain.length;j++){const a=baseChain[j-1],b=baseChain[j];if(!(Math.abs(a[0]-b[0])<.01&&Math.abs(a[0]-planPoint([784.95,190],0)[0])<.01))path(roofPlan,[a,b],.23,.29,'lo');}
     for(let j=1;j<chain.length-1;j++){
       const [x,d,z]=chain[j], [nx,nd]=chain[j+1];
+      if(Math.abs(x-nx)<.01&&Math.abs(x-planPoint([784.95,190],0)[0])<.01) continue;
       path(roofPlan,[[x,d,z],[nx,nd,z],[nx,nd,-19]],.28+j*.009,.09,'lo');
       const dx=nx-x,dd=nd-d,L=Math.hypot(dx,dd);
       if(L>20)path(roofPlan,[[x-dd/L*9,d+dx/L*9,232],[nx-dd/L*9,nd+dx/L*9,232]],.32+j*.009,.08,'lo');
@@ -281,7 +285,7 @@ window.createAccessV08 = function createAccessV08(svg, phase) {
     const sill = 0;
     const relief = phase(x,.185,.10);
     const extra = (face.height - lintel*attach) * (1-relief);
-    const focus = lerp(-84,0,move), height = lerp(138,eye,move); const planHold=phase(x,.19,.12)*(1-phase(x,.31,.42));
+    const focus = lerp(-84,0,move), height = lerp(138,eye,move); const planHold=0;
     const wide = lerp(Math.min(w*.86/3100,h*.70/1800),Math.min(w*.90/1250,h*.72/410),phase(x,.31,.42));
     const base = 1 - .13*rise + .17*site;
     // Preserve the original framing at the threshold, with forward velocity
@@ -322,8 +326,8 @@ window.createAccessV08 = function createAccessV08(svg, phase) {
     const drafting = 1-phase(x,.677,.105);
     guides.style.opacity = String(.8*drafting);
     dims.style.opacity = String(drafting);
-    wings.style.opacity = String(phase(x,.45,.20)*(1-phase(x,.813,.14)));
-    roofPlan.style.opacity = String(1-phase(x,.52,.21)); patio.style.opacity = wings.style.opacity;
+    wings.style.opacity = String(phase(x,.45,.20));
+    roofPlan.style.opacity = String(1-phase(x,.52,.21)); patio.style.opacity = String(phase(x,.45,.20)*(1-phase(x,.985,.015)));
     for(const {label,point,t} of annotations){
       const p=project(point);
       label.setAttribute('x',p[0]); label.setAttribute('y',p[1]);

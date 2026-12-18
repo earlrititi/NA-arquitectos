@@ -25,8 +25,8 @@
   const leafRight = mk('path', { class: 'passage-leaf' }, leaves);
   const leafHandle = mk('path', { class: 'passage-handle' }, leaves);
   const bag = disposer();
-  const drawingDuration = 7.2;
-  const duration = opening ? 6.8 : drawingDuration;
+  const drawingDuration = 6;
+  const duration = 6;
   const headerEnd = 5.2;
   const scroll = spring(0, { eps: .0001 });
   let elapsed = 0, manual = false, previous = '';
@@ -34,7 +34,7 @@
   const handEase = v => { v = clamp(v, 0, 1); const inv = 1 - v; return 1 - inv * inv * inv; };
   const phase = (t, start, span) => smooth((t - start) / span);
   const camPhase = (t, start, span) => { const v = clamp((t - start) / span, 0, 1); return v + (smooth(v) - v) * 0.33; };
-  const drawingEnd = .80;
+  const drawingEnd = .74;
 
   function measureFrame() {
     const box = svg.getBoundingClientRect();
@@ -218,6 +218,18 @@
   const plane = mk('g', { id: 'drawing-plane' }, svg);
   original.forEach(node => plane.append(node));
   const logo = plane.querySelector('#logotipo');
+  // Opaque blue logo faces sit above every drafting line, so no construction
+  // stroke can show through or cross the filled N, + or A.
+  const blueFaces = mk('g', { id: 'logo-blue-faces', 'aria-hidden': 'true' }, plane);
+  for (const source of logo.children) {
+    mk('path', {
+      d: source.getAttribute('d'),
+      fill: '#234765',
+      'fill-rule': 'evenodd',
+      stroke: 'none'
+    }, blueFaces);
+  }
+  blueFaces.style.opacity = '0';
   const cotas = plane.querySelector('#cotas');
   const defs = svg.querySelector('defs') || mk('defs', {}, svg);
   for (const path of logo.children) path.setAttribute('fill', 'none');
@@ -264,8 +276,8 @@
       start = timed.start; span = timed.span;
       ease = timed.kind === 2 ? 'tick' : timed.kind === 0 ? 'ext' : 'dim';
     } else if (mark) {
-      start = { 'letra-n': 0.9, 'signo-mas': 3.1, 'letra-a': 3.5 }[node.id];
-      const speed = node.id === 'signo-mas' ? 420 : 360;
+      start = { 'letra-n': 0.9, 'signo-mas': 2.75, 'letra-a': 2.05 }[node.id];
+      const speed = node.id === 'signo-mas' ? 420 : 300;
       span = clamp(length / speed, node.id === 'signo-mas' ? 0.9 : 2.2, node.id === 'signo-mas' ? 1.4 : 3.8);
       ease = 'mark';
     } else {
@@ -362,7 +374,9 @@
           node.style.strokeDashoffset = String(length * (1 - p));
         }
       }
-      if (mark) node.style.fill = 'none';
+      if (mark) {
+        node.style.fill = 'none';
+      }
     }
     for (const item of labels) reveal(item, phase(t, item.start, item.span));
   }
@@ -442,6 +456,9 @@
       access.render(x,camera);
       lastPose = poseKey;
     }
+    // Return to the architectural outline as soon as the scroll begins.
+    const ink = phase(t * (drawingDuration / duration), drawingDuration - .65, .65) * (1 - phase(x, 0, .045));
+    blueFaces.style.opacity = String(ink);
     renderMessage(t, x, reduced);
     revealCorridor(passage, reduced);
     stage.dataset.state = reduced ? 'static' : t < duration - 1e-6 ? 'drawing'
