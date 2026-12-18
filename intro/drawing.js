@@ -152,7 +152,7 @@
     const { width:w, height:h, unit, svgX, svgY, vx, vy } = frame;
     const screen = ([x,y]) => [svgX+(x-vx)*unit, svgY+(y-vy)*unit];
     const toSvg = ([x,y]) => [vx+(x-svgX)/unit,vy+(y-svgY)/unit];
-    const swing = phase(f, 0, .345);
+    const swing = camPhase(f, 0, .345);
     const geo = access.passageGeometry(lastCamera,swing);
     const base = projectedBounds(geo.aperture.map(screen));
     const center = [(base.left+base.right)/2,(base.top+base.bottom)/2];
@@ -164,7 +164,7 @@
     const entry = lastCamera.exitRate*(1-drawingEnd)/drawingEnd;
     const travel = smooth(f) + f*(1-f)*((1-f)*entry/logEnd - f*.68);
     const zoom = Math.exp(logEnd*travel);
-    const pan = smooth(f);
+    const pan = f;
     const target = [center[0]+(w/2-center[0])*pan,center[1]+(h/2-center[1])*pan];
     const move = ([x,y]) => [target[0]+(x-center[0])*zoom,target[1]+(y-center[1])*zoom];
     const map = point => move(screen(point));
