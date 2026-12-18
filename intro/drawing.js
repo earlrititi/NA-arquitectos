@@ -11,7 +11,6 @@
     stage.prepend(message);
     message.hidden = false;
   }
-  const signature = stage.querySelector('#arquitectos');
   journey.classList.add('is-ready');
   const svg = stage.querySelector('svg');
   const cue = stage.querySelector('.scroll-cue');
@@ -469,7 +468,7 @@
     stage.dataset.approach = front.toFixed(4);
     stage.dataset.door = phase(x,.209,.121).toFixed(4);
     stage.dataset.reveal = passage.toFixed(4);
-    cue.style.opacity = signature.style.opacity = String(1-smooth(x/.074));
+    cue.style.opacity = String(1-smooth(x/.074));
     opening?.classList.toggle('on-photo', !reduced && passage > .87);
   }
 
