@@ -336,7 +336,16 @@ window.createAccessV08 = function createAccessV08(svg, phase) {
     // The top plane disappears behind the cornice when the eye drops below it.
     aboveLintel.setAttribute('d',poly(on(0,box(-180,180,258,370)).map(project)));
     aperture.setAttribute('d',poly(on(0,frame).map(project)));
-    for (const part of parts) {
+    for (const part of parts) {      // Hard-exclude the remaining vertical return at the left junction.
+      // This is the wall panel circled in the reference, not a window mullion.
+      const leftJunctionX = planPoint([784.95,190],0)[0];
+      const isJunctionWall = node.closest('#v08-cubiertas-cad') && pts.some((p,i)=>{
+        if (!i) return false;
+        const prev=pts[i-1];
+        return Math.abs(p[0]-leftJunctionX)<.1 && Math.abs(prev[0]-leftJunctionX)<.1 &&
+          Math.abs(p[1]-prev[1])<.1 && Math.abs(p[2]-prev[2])>200;
+      });
+      if (isJunctionWall) { node.setAttribute('display','none'); continue; }
       const {node,pts,dist,length,at,span,cover} = part;
       const amount = phase(x,at,cover ? .052 : span);
       if (!amount) {
