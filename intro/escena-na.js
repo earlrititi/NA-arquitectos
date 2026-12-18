@@ -255,7 +255,7 @@
         <img alt="" decoding="async">
       </div>
       <p class="scroll-cue"><span aria-hidden="true">↓</span></p>
-      <p id="arquitectos">arquitectos</p>
+      
     </div>`;
   const corridor = host.querySelector('#corridor');
   corridor.dataset.src = new URL('photos/pasillo-puerta.webp', document.currentScript.src).href;
