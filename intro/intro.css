@@ -200,3 +200,34 @@
   #corridor img { position: relative; display: block; width: 100%; height: 70svh; object-fit: cover; }
   .home-opening:has(.is-ready) > .nav { position: absolute; transition: none; }
 }
+
+.has-tour #corridor-leaves { z-index: 2; }
+/* Keep the three original drawing anchors independent of film length. */
+@media (prefers-reduced-motion: no-preference) {
+  #journey.is-ready.has-tour { height: 1680vh; height: 1680svh; }
+  .has-tour #puerta-n { top: 156.6svh; }
+  .has-tour #alzado-v08 { top: 313.2svh; }
+  .has-tour #puerta-pasillo { top: 464svh; }
+}
+.na-tour {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: #101413;
+}
+.na-tour video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center;
+}
+@media (prefers-reduced-motion: reduce) {
+  .na-tour { display: none; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .has-tour #corridor > img { visibility: hidden; }
+}

@@ -24,6 +24,15 @@
   const leafRight = mk('path', { class: 'passage-leaf' }, leaves);
   const leafHandle = mk('path', { class: 'passage-handle' }, leaves);
   const bag = disposer();
+  const tour = opening && window.createNaTour?.(journey, stage, bag, (ready = false) => {
+    photoReady = ready;
+    corridor.hidden = !ready;
+    journey.classList.toggle('has-corridor', ready);
+    previous = '';
+    frame = null;
+    if (!manual) onScroll();
+    render();
+  });
   const drawingDuration = 6;
   const duration = 6;
   const headerEnd = 5.2;
@@ -157,14 +166,14 @@
     const base = projectedBounds(geo.aperture.map(screen));
     const center = [(base.left+base.right)/2,(base.top+base.bottom)/2];
     const doorW = base.right-base.left, doorH = base.bottom-base.top;
-    const maxZoom = Math.max((w+4)/doorW,(h+4)/doorH);
+    const maxZoom = tour?.active ? (h+4)/doorH : Math.max((w+4)/doorW,(h+4)/doorH);
     // Cubic Hermite in log scale. Match the approach velocity at the
     // threshold and keep moving right through the last scroll sample.
     const logEnd = Math.log(maxZoom);
     const entry = lastCamera.exitRate*(1-drawingEnd)/drawingEnd;
-    const travel = smooth(f) + f*(1-f)*((1-f)*entry/logEnd - f*.68);
+    const travel = smooth(f) + f*(1-f)*((1-f)*entry/logEnd - f*(tour?.active ? 0 : .68));
     const zoom = Math.exp(logEnd*travel);
-    const pan = f;
+    const pan = tour?.active ? smooth(f) : f;
     const target = [center[0]+(w/2-center[0])*pan,center[1]+(h/2-center[1])*pan];
     const move = ([x,y]) => [target[0]+(x-center[0])*zoom,target[1]+(y-center[1])*zoom];
     const map = point => move(screen(point));
@@ -173,33 +182,39 @@
     access.passageActive(true);
 
     const full = projectedBounds(geo.aperture.map(map));
-    const left = clamp(full.left,0,w), right = clamp(full.right,0,w);
-    const top = clamp(full.top,0,h), bottom = clamp(full.bottom,0,h);
-    const complete = left===0 && right===w && top===0 && bottom===h;
-    corridor.style.clipPath = complete ? 'none' : `inset(${top}px ${w-right}px ${h-bottom}px ${left}px)`;
-    corridor.style.opacity = '1';
+    if (tour?.active) {
+      corridor.style.opacity = '1';
+      tour.reveal(f, w, h, target, doorH, full, travel);
+    } else {
+      const left = clamp(full.left,0,w), right = clamp(full.right,0,w);
+      const top = clamp(full.top,0,h), bottom = clamp(full.bottom,0,h);
+      const complete = left===0 && right===w && top===0 && bottom===h;
+      corridor.style.clipPath = complete ? 'none' : `inset(${top}px ${w-right}px ${h-bottom}px ${left}px)`;
+      corridor.style.opacity = '1';
 
-    // Follow the moving doorway even after one edge leaves the viewport.
-    // On portrait screens, use the remaining height to keep pushing forward
-    // after the full width is visible. End on the original START exactly.
-    const nw = photograph.naturalWidth, nh = photograph.naturalHeight;
-    const bounds = corridor.dataset.arch.split(' ').map(Number);
-    const ax = (bounds[0]+bounds[2])*nw/2, ay = (bounds[1]+bounds[3])*nh/2;
-    const endFit = Math.max(w/nw,h/nh);
-    const widthFit = w/doorW;
-    // Leave room for forward travel once both jambs are off screen.
-    // The 1.5% START overscan is spent at the end on narrow viewports.
-    const startFit = doorW/nw;
-    const finalScale = endFit*1.015;
-    const narrow = widthFit < maxZoom/1.015;
-    const grow = clamp((zoom-widthFit)/(maxZoom-widthFit),0,1);
-    const fit = narrow
-      ? Math.min(startFit*zoom,w/nw)+(finalScale-w/nw)*grow
-      : startFit*Math.pow(finalScale/startFit,travel);
-    const scale = f===1 ? finalScale : Math.max(fit,(right-left)/nw,(bottom-top)/nh);
-    const tx = clamp(target[0]-ax*scale,right-nw*scale,left);
-    const ty = clamp(target[1]-ay*scale,bottom-nh*scale,top);
-    photograph.style.transform = `translate3d(${tx}px,${ty}px,0) scale(${scale})`;
+      // Follow the moving doorway even after one edge leaves the viewport.
+      // On portrait screens, use the remaining height to keep pushing forward
+      // after the full width is visible. End on the original START exactly.
+      const nw = photograph.naturalWidth, nh = photograph.naturalHeight;
+      const bounds = corridor.dataset.arch.split(' ').map(Number);
+      const ax = (bounds[0]+bounds[2])*nw/2, ay = (bounds[1]+bounds[3])*nh/2;
+      const endFit = Math.max(w/nw,h/nh);
+      const widthFit = w/doorW;
+      // Leave room for forward travel once both jambs are off screen.
+      // The 1.5% START overscan is spent at the end on narrow viewports.
+      const startFit = doorW/nw;
+      const finalScale = endFit*1.015;
+      const narrow = widthFit < maxZoom/1.015;
+      const grow = clamp((zoom-widthFit)/(maxZoom-widthFit),0,1);
+      const fit = narrow
+        ? Math.min(startFit*zoom,w/nw)+(finalScale-w/nw)*grow
+        : startFit*Math.pow(finalScale/startFit,travel);
+      const scale = f===1 ? finalScale : Math.max(fit,(right-left)/nw,(bottom-top)/nh);
+      const tx = clamp(target[0]-ax*scale,right-nw*scale,left);
+      const ty = clamp(target[1]-ay*scale,bottom-nh*scale,top);
+      photograph.style.transform = `translate3d(${tx}px,${ty}px,0) scale(${scale})`;
+
+    }
 
     leaves.style.display = 'block';
     leaves.setAttribute('viewBox',`0 0 ${w} ${h}`);
@@ -433,7 +448,8 @@
   let drawnTime = -1, lastPose = '';
   function render() {
     const reduced = reducedMotion();
-    const total = reduced ? 0 : clamp(scroll.x,0,1);
+    const progress = reduced ? 0 : clamp(scroll.x,0,1);
+    const total = tour ? tour.update(progress, reduced) : progress;
     const x = reduced ? (location.hash === '#puerta-n' ? .3375 : .64) : clamp(total / drawingEnd, 0, 1);
     const passage = photoReady ? clamp((total - drawingEnd) / (1 - drawingEnd), 0, 1) : 0;
     const p = camPhase(x, 0, .185);
@@ -500,7 +516,8 @@
   bag.on(window, 'hashchange', () => { if (reducedMotion()) render(); });
   bag.on(window, 'resize', () => { previous = ''; frame = null; onScroll(); render(); });
   bag.on(matchMedia('(prefers-reduced-motion: reduce)'), 'change', () => { previous = ''; frame = null; onScroll(); render(); });
-  if (photograph && corridor.dataset.src) {
+  if (opening) photograph?.remove();
+  if (!opening && photograph && corridor.dataset.src) {
     bag.on(photograph, 'load', () => {
       if (!photograph.naturalWidth) return;
       photoReady = true;
