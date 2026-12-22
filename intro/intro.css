@@ -355,3 +355,6 @@
 @media(prefers-reduced-motion:reduce){.page-inicio .nav .identity{transition:none}}
 .page-inicio .nav .identity {transition:opacity .55s ease .12s,translate .55s cubic-bezier(.2,.7,.2,1) .12s}
 .page-inicio .nav.na-tour-hidden .identity {opacity:0;translate:0 -12px;transition-delay:0s}
+
+html .page-inicio .home-opening > .nav.na-tour-complete {position:fixed;top:0;left:0;right:0;opacity:1;visibility:visible;translate:0 0;pointer-events:auto}
+html .page-inicio .nav.na-tour-complete .identity {opacity:1;translate:0 0}

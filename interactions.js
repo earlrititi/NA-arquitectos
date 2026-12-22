@@ -115,8 +115,9 @@
      const bosque=document.getElementById('bosque');
      if(!journey || !bosque || reduced.matches) {nav.classList.remove('na-tour-hidden');return;}
      const end=document.getElementById("fin-recorrido");
-     const hidden=window.scrollY>80 && (end ? end.getBoundingClientRect().top>0 : journey.getBoundingClientRect().bottom>innerHeight);
+     const hidden=window.scrollY>80 && (end ? end.getBoundingClientRect().top>1 : journey.getBoundingClientRect().bottom>innerHeight);
      nav.classList.toggle('na-tour-hidden',hidden);
+     nav.classList.toggle('na-tour-complete',!!end && !hidden && window.scrollY>80);
      if(hidden && nav.classList.contains('menu-open')) setMenu(false);
    }
    function schedule() {
