@@ -142,7 +142,7 @@
 /* Keep the existing navigation usable over the drawing, photograph and hero. */
 .home-opening { position: relative; }
 .home-opening:has(.is-ready) > .nav {
-  --nav-size: 95px;
+  --nav-size: 88px;
   position: sticky;
   height: var(--nav-size);
   margin-bottom: calc(-1 * var(--nav-size));
@@ -172,14 +172,14 @@
   padding: 12px 18px;
 }
 @media (max-width: 650px) {
-  .home-opening:has(.is-ready) > .nav { --nav-size: 76px; }
+  .home-opening:has(.is-ready) > .nav { --nav-size: 69px; }
   #stage > svg { width: 98vw; }
   #acceso-v08 .sil { stroke-width: calc(1.05px * var(--pen, 1)); }
   #acceso-v08 .hi { stroke-width: calc(1.3px * var(--pen, 1)); }
   #acceso-v08 path { stroke-width: calc(.75px * var(--pen, 1)); }
 }
 @media (max-height: 580px) {
-  .home-opening:has(.is-ready) > .nav { --nav-size: 58px; }
+  .home-opening:has(.is-ready) > .nav { --nav-size: 51px; }
   .home-opening .monogram { font-size: 39px; }
   .home-opening .menu-toggle { top: 10px; }
   .home-opening .lang { top: 23px; }
@@ -349,4 +349,9 @@
 .page-inicio .nav {transition:opacity .35s ease,translate .35s ease,visibility .35s}
 .page-inicio .nav.na-tour-hidden {opacity:0;translate:0 -100%;visibility:hidden;pointer-events:none}
 @media(prefers-reduced-motion:reduce){.page-inicio .nav{transition:none}}
-#stage .intro-message .intro-italic {font-family:'Aeonik Pro Bold Italic',sans-serif !important;font-style:normal !important}
+
+.page-inicio .nav .identity {transition:opacity .5s ease .12s,translate .5s cubic-bezier(.2,.7,.2,1) .12s}
+.page-inicio .nav.na-tour-hidden .identity {opacity:0;translate:0 -12px;transition-delay:0s}
+@media(prefers-reduced-motion:reduce){.page-inicio .nav .identity{transition:none}}
+.page-inicio .nav .identity {transition:opacity .55s ease .12s,translate .55s cubic-bezier(.2,.7,.2,1) .12s}
+.page-inicio .nav.na-tour-hidden .identity {opacity:0;translate:0 -12px;transition-delay:0s}

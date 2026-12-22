@@ -114,7 +114,8 @@
      const journey=document.getElementById('journey');
      const bosque=document.getElementById('bosque');
      if(!journey || !bosque || reduced.matches) {nav.classList.remove('na-tour-hidden');return;}
-     const hidden=window.scrollY>80 && bosque.getBoundingClientRect().bottom>1;
+     const end=document.getElementById("fin-recorrido");
+     const hidden=window.scrollY>80 && (end ? end.getBoundingClientRect().top>0 : journey.getBoundingClientRect().bottom>innerHeight);
      nav.classList.toggle('na-tour-hidden',hidden);
      if(hidden && nav.classList.contains('menu-open')) setMenu(false);
    }

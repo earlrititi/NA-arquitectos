@@ -9,7 +9,7 @@
 }
 
 /* Shared header. Keep the opening viewport flush with the top on image pages. */
-:root { --nav-height: 95px; --na-blue: #28517d; }
+:root { --nav-height: 88px; --na-blue: #28517d; }
 body:has(> .nav:not(.nav-overlay)) {
   padding-top: var(--nav-height);
   background-image: linear-gradient(white var(--nav-height), transparent var(--nav-height));
@@ -85,7 +85,7 @@ body:has(> .nav:not(.nav-overlay)) {
   .nav .navigation a { font-size: 10px; letter-spacing: .11em; }
 }
 @media (max-width: 760px) {
-  :root { --nav-height: 76px; }
+  :root { --nav-height: 69px; }
   .nav { grid-template-columns: 1fr auto auto; column-gap: 22px; padding-inline: 5vw; }
   .nav .identity { width: 90px; }
   .nav .navigation {
@@ -120,7 +120,7 @@ body:has(> .nav:not(.nav-overlay)) {
   .nav .menu-toggle span { font-size: 16px; }
 }
 @media (max-height: 580px) {
-  :root { --nav-height: 58px; }
+  :root { --nav-height: 51px; }
   .nav .identity { width: 78px; }
 }
 @media (prefers-reduced-motion: reduce) {
