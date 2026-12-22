@@ -38,12 +38,16 @@ window.createNaTour = function (journey, stage, bag, remeasure) {
   }
 
   const small = matchMedia('(max-width: 820px)').matches || navigator.connection?.saveData;
-  const size = small ? 832 : 1280;
+  // Select once per visit to avoid swapping sequences while scrubbing.
+  const pixels = Math.max(innerWidth, innerHeight * 16/9) * devicePixelRatio;
+  const size = small ? 832 : pixels > 1280 ? 1920 : 1280;
   canvas.width = size;
   canvas.height = size * 9/16;
   const cache = new Map(), pending = new Set(), missing = new Set();
   const controller = new AbortController();
-  const limit = small ? 16 : 24;
+  // Keep the decoded window bounded even at 1080p.
+  const limit = size === 1920 ? 15 : small ? 16 : 24;
+  const ahead = size === 1920 ? 10 : small ? 9 : 15;
   let failed = false, ready = false, wanted = -1, shown = -1, direction = 1;
   let queue = [], paintId = 0;
   function release() {
@@ -114,12 +118,14 @@ window.createNaTour = function (journey, stage, bag, remeasure) {
   function requestFrame(i) {
     if (i === wanted) return;
     const jump = wanted < 0 ? 0 : i - wanted;
-    direction = jump >= 0 ? 1 : -1;
+    if (jump) direction = jump > 0 ? 1 : -1;
     wanted = i;
-    queue = [i, 0, last];
+    queue = [i];
+    if (!cache.has(0)) queue.push(0);
+    if (!cache.has(last)) queue.push(last);
     // At speed fetch a projected frame before filling the local window.
     if (Math.abs(jump) > 1) queue.push(i + jump);
-    for (let n = 1; n <= (small ? 9 : 15); n++) {
+    for (let n = 1; n <= ahead; n++) {
       queue.push(i + n*direction);
       if (n <= 4) queue.push(i - n*direction);
     }
@@ -181,27 +187,6 @@ window.createNaTour = function (journey, stage, bag, remeasure) {
       return p;
     },
     get active() { return !failed; },
-    reveal(f, w, h, target, doorH, bounds, travel) {
-      // The first decoded frame stays behind the leaves throughout the move.
-      // Widen the opening only after the leaves clear the centre.
-      const t = Math.max(0, (f - .35) / .65);
-      const remaining = 1 - t*t*t*(10 + t*(-15 + 6*t));
-      // During the zoom keep the full width of the film behind the doorway.
-      // Let the viewport crop the sides only as the image fills the stage.
-      const fitWidth = Math.max(w, h * canvas.width / canvas.height);
-      canvas.style.minWidth = f < 1 ? fitWidth + 'px' : '';
-      const start = Math.min(.60, doorH / h);
-      const scale = Math.pow(start, 1-travel);
-      const halfHeight = h * scale / 2, halfWidth = fitWidth * scale / 2;
-      const inset = [target[1]-halfHeight,
-        Math.max((w-bounds.right)*remaining, w-target[0]-halfWidth),
-        h-target[1]-halfHeight,
-        Math.max(bounds.left*remaining, target[0]-halfWidth)
-      ].map(n => Math.max(0, n) + 'px');
-      film.parentElement.style.clipPath = f >= 1 ? 'none' : 'inset(' + inset.join(' ') + ')';
-      const dx = target[0] - fitWidth/2, dy = target[1] - h/2;
-      canvas.style.transform = f >= 1 ? 'none' : 'translate3d(' + dx + 'px,' + dy + 'px,0) scale(' + scale + ')';
-    },
     update(progress, reduced, frame) {
       if (failed || reduced) {
         closeFilm(0, frame);

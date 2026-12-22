@@ -1,6 +1,6 @@
 <!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Inicio · N+A Arquitectos — Concepto</title><meta name="description" content="Prototipo conceptual del rediseño N+A Arquitectos"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet"><link rel="stylesheet" href="styles.css?v=na07">
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="intro/intro.css?v=recorrido-7">
+  <link rel="stylesheet" href="intro/intro.css?v=recorrido-8">
   <script>
     // Prevent a flash before the deferred drawing script takes over.
     document.documentElement.classList.add('intro-loading');
@@ -9,8 +9,10 @@
   <script defer src="intro/hairline-kernel.js"></script>
   <script defer src="intro/acceso-v08.js?v=door-no-pause02"></script>
   <script defer src="intro/escena-na.js?v=accessible-label01"></script>
-  <script defer src="intro/recorrido.js?v=7"></script>
-  <script defer src="intro/drawing.js?v=recorrido-7"></script>
+  <script defer src="assets/gsap/gsap.min.js"></script>
+  <script defer src="assets/gsap/ScrollTrigger.min.js"></script>
+  <script defer src="intro/recorrido.js?v=10"></script>
+  <script defer src="intro/drawing.js?v=gsap-1"></script>
 </head>
 <body class="page-inicio">
 <a class="skip-intro" href="#inicio" data-es="Saltar introducción" data-en="Skip introduction">Saltar introducción</a>
@@ -27,6 +29,17 @@
     <span class="intro-line"><span>Sotogrande.</span></span>
   </span>
 </p>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <filter id="na-tour-light" x="0%" y="0%" width="100%" height="100%" color-interpolation-filters="sRGB">
+      <feComponentTransfer>
+        <feFuncR type="gamma" exponent="0.81"/>
+        <feFuncG type="gamma" exponent="0.81"/>
+        <feFuncB type="gamma" exponent="0.81"/>
+      </feComponentTransfer>
+    </filter>
+  </defs>
+</svg>
 <div class="na-plate" hidden aria-hidden="true">
   <span class="plate-studio">N+A Arquitectos</span>
   <div class="plate-title"><span data-es="Vivienda unifamiliar" data-en="Private residence">Vivienda unifamiliar</span>

@@ -166,7 +166,7 @@
     const base = projectedBounds(geo.aperture.map(screen));
     const center = [(base.left+base.right)/2,(base.top+base.bottom)/2];
     const doorW = base.right-base.left, doorH = base.bottom-base.top;
-    const maxZoom = tour?.active ? (h+4)/doorH : Math.max((w+4)/doorW,(h+4)/doorH);
+    const maxZoom = Math.max((w+4)/doorW,(h+4)/doorH);
     // Cubic Hermite in log scale. Match the approach velocity at the
     // threshold and keep moving right through the last scroll sample.
     const logEnd = Math.log(maxZoom);
@@ -182,16 +182,13 @@
     access.passageActive(true);
 
     const full = projectedBounds(geo.aperture.map(map));
-    if (tour?.active) {
-      corridor.style.opacity = '1';
-      tour.reveal(f, w, h, target, doorH, full, travel);
-    } else {
-      const left = clamp(full.left,0,w), right = clamp(full.right,0,w);
-      const top = clamp(full.top,0,h), bottom = clamp(full.bottom,0,h);
-      const complete = left===0 && right===w && top===0 && bottom===h;
-      corridor.style.clipPath = complete ? 'none' : `inset(${top}px ${w-right}px ${h-bottom}px ${left}px)`;
-      corridor.style.opacity = '1';
-
+    // The projected jambs alone reveal the stationary first frame.
+    const left = clamp(full.left,0,w), right = clamp(full.right,0,w);
+    const top = clamp(full.top,0,h), bottom = clamp(full.bottom,0,h);
+    const complete = left===0 && right===w && top===0 && bottom===h;
+    corridor.style.clipPath = complete ? 'none' : `inset(${top}px ${w-right}px ${h-bottom}px ${left}px)`;
+    corridor.style.opacity = '1';
+    if (!tour?.active) {
       // Follow the moving doorway even after one edge leaves the viewport.
       // On portrait screens, use the remaining height to keep pushing forward
       // after the full width is visible. End on the original START exactly.
@@ -216,15 +213,14 @@
 
     }
 
-    // At full zoom the jambs can still cross a wide screen.
-    leaves.style.display = tour?.active && f >= 1 ? 'none' : 'block';
-    leaves.style.opacity = tour?.active ? String(1 - phase(f, .97, .03)) : '';
+    // Keep the frame opaque until the opening covers all four edges.
+    leaves.style.display = tour?.active && complete ? 'none' : 'block';
     leaves.setAttribute('viewBox',`0 0 ${w} ${h}`);
     leafLeft.setAttribute('d',pathData(geo.left.map(map)));
     leafRight.setAttribute('d',pathData(geo.right.map(map)));
     leafHandle.setAttribute('d',pathData(geo.handle.map(map)));
     // No white drawing remains once the open portal is outside the viewport.
-    svg.style.opacity = String(1-phase(f,.77,.17));
+    svg.style.opacity = tour?.active ? (complete ? '0' : '1') : String(1-phase(f,.77,.17));
     stage.dataset.doorOpen = swing.toFixed(4);
     stage.dataset.zoom = zoom.toFixed(4);
   }
@@ -490,6 +486,30 @@
     opening?.classList.toggle('on-photo', !reduced && passage > .87);
   }
 
+  const gs = window.gsap;
+  const st = window.ScrollTrigger;
+  let scrubTween = null, trigger = null, scrubTarget = NaN;
+  const useGsap = Boolean(opening && gs && st);
+  if (useGsap) gs.registerPlugin(st);
+  function moveTo(target, immediate = false) {
+    if (!useGsap) return;
+    if (!immediate && !reducedMotion() && scrubTween && scrubTarget === target) return;
+    if (scrubTween) scrubTween.kill();
+    scrubTween = null;
+    scrubTarget = target;
+    if (immediate || reducedMotion()) {
+      scroll.x = target;
+      scroll.v = 0;
+      render();
+      return;
+    }
+    scrubTween = gs.to(scroll, {
+      x: target, duration: .85, ease: 'power3.out', overwrite: true,
+      onUpdate: render,
+      onComplete: () => { scroll.x = target; scroll.v = 0; scrubTween = null; render(); }
+    });
+  }
+  bag.add(() => { scrubTween?.kill(); trigger?.kill(); });
   let restTimer;
   bag.add(() => clearTimeout(restTimer));
   function advance(dt) {
@@ -502,8 +522,8 @@
   const loop = register(stage, dt => {
     if (manual) return false;
     elapsed = Math.min(duration, elapsed + dt);
-    const moving = advance(dt);
-    if (!moving) { scroll.x = scroll.t; scroll.v = 0; }
+    const moving = useGsap ? false : advance(dt);
+    if (!useGsap && !moving) { scroll.x = scroll.t; scroll.v = 0; }
     render();
     return !reducedMotion() && (elapsed < duration || moving);
   });
@@ -517,7 +537,7 @@
     if (tour?.active) scroll.t = tour.align(scroll.t, frame.range);
     clearTimeout(restTimer);
     restTimer = null;
-    if (tour?.active && tour.inFilm(scroll.t)) {
+    if (!useGsap && tour?.active && tour.inFilm(scroll.t)) {
       restTimer = setTimeout(() => {
         restTimer = null;
         if (manual || reducedMotion() || !tour.active) return;
@@ -527,7 +547,9 @@
     }
     opening?.classList.toggle('in-intro', offset < frame.range + frame.height*.94);
     // A landing on an anchor or a restored page can be outside the observer.
-    if (offset >= frame.range + frame.height || offset < -frame.height) {
+    if (useGsap) {
+      if (reducedMotion() || scroll.t !== scroll.x || scrubTween) moveTo(scroll.t, offset >= frame.range + frame.height || offset < -frame.height);
+    } else if (offset >= frame.range + frame.height || offset < -frame.height) {
       scroll.x = scroll.t;
       scroll.v = 0;
       render();
@@ -535,7 +557,16 @@
     loop.wake();
   }
   bag.add(loop.unregister);
-  bag.on(window, 'scroll', onScroll, { passive: true });
+  if (useGsap) {
+    trigger = st.create({
+      trigger: journey, start: 'top top', end: 'bottom top',
+      onUpdate: onScroll, onRefresh: () => { frame = null; onScroll(); }
+    });
+    // Native listener also handles the header after the trigger range.
+    bag.on(window, 'scroll', () => {
+      if (!trigger.isActive) onScroll();
+    }, { passive: true });
+  } else bag.on(window, 'scroll', onScroll, { passive: true });
   bag.on(window, 'hashchange', () => { if (reducedMotion()) render(); });
   bag.on(window, 'resize', () => { previous = ''; frame = null; onScroll(); render(); });
   bag.on(matchMedia('(prefers-reduced-motion: reduce)'), 'change', () => { previous = ''; frame = null; onScroll(); render(); });
@@ -552,9 +583,9 @@
     photograph.src = corridor.dataset.src;
   }
   window.naIntro = {
-    seek(seconds, progress = 0) { headerReturn = 0; manual = true; elapsed = clamp(seconds, 0, duration); scroll.x = scroll.t = clamp(progress, 0, 1); render(); },
+    seek(seconds, progress = 0) { scrubTween?.kill(); scrubTween = null; headerReturn = 0; manual = true; elapsed = clamp(seconds, 0, duration); scroll.x = scroll.t = clamp(progress, 0, 1); render(); },
     play() { manual = false; elapsed = 0; onScroll(); },
-    get settled() { return manual || reducedMotion() || (!restTimer && scroll.x === scroll.t && scroll.v === 0); },
+    get settled() { return manual || reducedMotion() || (!scrubTween && !restTimer && scroll.x === scroll.t && scroll.v === 0); },
     destroy: bag.dispose,
   };
   onScroll(); render();
