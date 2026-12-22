@@ -1,0 +1,96 @@
+#bosque {
+  --paper:#f4f2ee;
+  --display:"NA Editorial",Georgia,serif;
+  background:var(--paper);
+  color:#20201c;
+  position:relative;
+  overflow:clip;
+  font:400 clamp(14px,1.12vw,21px)/1.45 Inter,sans-serif;
+}
+#bosque img {display:block;width:100%;height:100%;object-fit:cover}
+#bosque h2 {margin:0;font:400 4vw/.94 var(--display);letter-spacing:-.055em;text-wrap:balance}
+#bosque small,#bosque figcaption {font:400 clamp(10px,.72vw,15px)/1.4 Inter,sans-serif;text-transform:uppercase;letter-spacing:.09em}
+.forest-lead {display:grid;grid-template-columns:40% 40%;justify-content:space-between}
+#bosque .forest-lead>img {height:95svh;object-position:50% 46%}
+.forest-lead>div {padding-top:12svh}
+#bosque .forest-lead h2 {margin:0 4vw 3vw -5vw}
+#bosque .forest-lead div img {height:46svh}
+#bosque .forest-lead p {margin:3vw 6vw 0 auto;max-width:28ch;padding-left:1em}
+.forest-index {margin:12svh 15vw 14svh;display:flex;align-items:baseline;gap:4vw}
+.forest-index div {font:400 2.45vw/1.1 var(--display);letter-spacing:-.025em}
+.forest-index small:last-child {margin-left:auto;border-bottom:1px solid;padding-bottom:.4em}
+#bosque figure {margin:0 0 0 22%;height:73svh}
+#bosque figcaption {margin-top:1em}
+.forest-pair {height:100svh;display:flex;gap:3vw;padding:17svh 19vw}
+.forest-pair img {min-width:0;flex:1}
+.forest-window {overflow:hidden;height:100dvh;background:#0a121b}
+.forest-track {height:100%;display:flex;width:max-content}
+.forest-night {position:relative;width:100vw;isolation:isolate;color:var(--paper);background:#07101e;display:flex;flex-direction:column;justify-content:space-between;padding:9svh 9vw}
+.forest-night img {position:absolute;inset:0;z-index:-1;opacity:.29}
+#bosque .forest-night h2 {display:flex;justify-content:space-between;font-size:min(6.6vw,13svh);text-transform:uppercase;line-height:.96}
+.forest-night h2 span {width:5.7em}
+.forest-night small:last-child {align-self:flex-end}
+.forest-track article {width:46vw;height:100%;position:relative;overflow:hidden}
+.forest-track article>div {position:absolute;bottom:0;width:100%;background:var(--paper);padding:0 2.7vw}
+.forest-track button {border:none;background:none;display:flex;width:100%;padding:0;align-items:center;gap:1em;font:400 clamp(28px,3vw,75px)/1 var(--display);letter-spacing:-.04em;color:inherit;cursor:pointer;min-height:17svh}
+.forest-track button i {margin-left:auto;font:300 1em/1 Inter,sans-serif;transition:transform .35s}
+.forest-track button[aria-expanded=true] i {transform:rotate(45deg)}
+#bosque .forest-track p {margin:0 0 4svh;max-width:34ch}
+.forest-run:not(.animated) .forest-window {overflow-x:auto}
+.animated .forest-window {position:sticky;top:0}
+.animated .forest-track {will-change:transform}
+@media(max-width:760px) {
+  .forest-lead {grid-template-columns:38% 55%}
+  #bosque .forest-lead>img {height:62svh}
+  #bosque .forest-lead div img {height:34svh}
+  #bosque .forest-lead h2 {font-size:7vw;margin-bottom:6vw}
+  #bosque .forest-lead p {margin:6vw 4vw 0 0;padding:0}
+  .forest-index {margin:10svh 5vw;flex-wrap:wrap}
+  .forest-index div {font-size:5.4vw}
+  #bosque figure {height:46svh;margin-left:8%}
+  .forest-pair {padding:17svh 5vw;height:78svh}
+  #bosque .forest-night h2 {display:block;font-size:12vw}
+  .forest-night h2 span {display:block}
+  .forest-night h2 span:last-child {margin:1em 0 0 auto}
+  .forest-track article {width:84vw}
+  .forest-track article>div {padding:0 5vw}
+}
+@media(prefers-reduced-motion:reduce) {
+  .forest-window,.forest-track {height:auto;width:100%;display:block}
+  .forest-night,.forest-track article {height:75svh;width:100%}
+  .forest-track button i {transition:none}
+}
+.animated .forest-window {overflow:clip}
+html:has(#bosque:target) {scroll-behavior:auto}
+
+/* The diptych closes into a single full-bleed composition before the dark chapter. */
+.forest-pair.joining {height:100dvh;overflow:hidden}
+.forest-pair.joining img {width:0;flex:1 1 0;object-fit:cover}
+#bosque .forest-track p {max-height:0;opacity:0;overflow:hidden;margin-bottom:0;transition:max-height .45s cubic-bezier(.22,1,.36,1),opacity .25s ease,margin-bottom .45s cubic-bezier(.22,1,.36,1)}
+#bosque .forest-track article.is-open p {max-height:12em;opacity:1;margin-bottom:4svh}
+@media(prefers-reduced-motion:reduce) {
+  #bosque .forest-track p {transition:none}
+}
+/* Two complementary crops of the exact same viewport-sized night photograph. */
+#bosque .forest-pair {--split:2vw;--inset:10vh;--outer:7vw;position:relative;display:block;padding:0;height:100dvh;background:var(--paper);overflow:hidden}
+#bosque .forest-half {position:absolute;top:0;width:50%;height:100%;overflow:hidden;filter:brightness(1)}
+#bosque .forest-half.left {left:0;transform:translateX(calc(-1 * var(--split)));clip-path:inset(var(--inset) 0 var(--inset) calc(var(--outer) + var(--split)))}
+#bosque .forest-half.right {right:0;transform:translateX(var(--split));clip-path:inset(var(--inset) calc(var(--outer) + var(--split)) var(--inset) 0)}
+#bosque .forest-half img {position:absolute;top:0;width:200%;height:100%;max-width:none;object-fit:cover;object-position:center}
+#bosque .forest-half.left img {left:0}
+#bosque .forest-half.right img {right:0}
+#bosque .forest-night img {opacity:1;filter:brightness(.29);object-position:center}
+#bosque .forest-track article>img {cursor:zoom-in;transition:transform .85s cubic-bezier(.22,1,.36,1)}
+@media(hover:hover) and (pointer:fine) {
+  #bosque .forest-track article:hover>img {transform:scale(1.075)}
+}
+html.forest-viewing {overflow:hidden}
+.forest-viewer {position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:#101419;color:white;overflow:hidden}
+.forest-viewer::backdrop {background:#101419}
+.forest-viewer img {width:100%;height:100%;object-fit:contain;display:block}
+.forest-viewer button {position:absolute;z-index:1;border:1px solid #ffffff80;border-radius:50%;width:52px;height:52px;background:#10141999;color:white;font:28px/1 sans-serif;cursor:pointer}
+.forest-viewer .forest-prev {left:3vw;top:50%;transform:translateY(-50%)}
+.forest-viewer .forest-next {right:3vw;top:50%;transform:translateY(-50%)}
+.forest-viewer .forest-close {right:3vw;top:3vh}
+.forest-viewer output {position:absolute;bottom:3vh;left:50%;transform:translateX(-50%);background:#10141999;padding:8px 14px;font:13px Inter,sans-serif}
+@media(prefers-reduced-motion:reduce) {#bosque .forest-track article>img {transition:none}}

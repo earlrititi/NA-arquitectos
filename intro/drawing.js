@@ -53,6 +53,7 @@
       svgY: box.top-stageBox.top, vx: vb.x, vy: vb.y };
     frame.opening = access.framing(frame.width, frame.height);
     frame.range = Math.max(1, journey.offsetHeight - stage.offsetHeight);
+    frame.storyHeight = document.getElementById("bosque")?.offsetHeight || 0;
     frame.top = journey.getBoundingClientRect().top + window.scrollY;
   }
 
@@ -495,6 +496,7 @@
     if (!useGsap) return;
     if (!immediate && !reducedMotion() && scrubTween && scrubTarget === target) return;
     if (scrubTween) scrubTween.kill();
+    tour?.stopWater();
     scrubTween = null;
     scrubTarget = target;
     if (immediate || reducedMotion()) {
@@ -506,7 +508,7 @@
     scrubTween = gs.to(scroll, {
       x: target, duration: .85, ease: 'power3.out', overwrite: true,
       onUpdate: render,
-      onComplete: () => { scroll.x = target; scroll.v = 0; scrubTween = null; render(); }
+      onComplete: () => { scroll.x = target; scroll.v = 0; scrubTween = null; render(); if (tour?.inFilm(target)) tour.settleWater(); }
     });
   }
   bag.add(() => { scrubTween?.kill(); trigger?.kill(); });
@@ -531,7 +533,7 @@
     manual = false;
     if (!frame) measureFrame();
     const offset = window.scrollY - frame.top;
-    headerReturn = clamp((offset - frame.range) / (frame.height * .35), 0, 1);
+    headerReturn = clamp((offset - frame.range - frame.storyHeight) / (frame.height * .35), 0, 1);
     scroll.t = reducedMotion() ? 0 : clamp(offset / frame.range, 0, 1);
     // A fractional viewport anchor can land half a CSS pixel outside the film.
     if (tour?.active) scroll.t = tour.align(scroll.t, frame.range);
@@ -545,7 +547,7 @@
         loop.wake();
       }, 175);
     }
-    opening?.classList.toggle('in-intro', offset < frame.range + frame.height*.94);
+    opening?.classList.toggle('in-intro', offset < frame.range + frame.storyHeight + frame.height*.94);
     // A landing on an anchor or a restored page can be outside the observer.
     if (useGsap) {
       if (reducedMotion() || scroll.t !== scroll.x || scrubTween) moveTo(scroll.t, offset >= frame.range + frame.height || offset < -frame.height);

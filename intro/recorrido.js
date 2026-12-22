@@ -7,6 +7,37 @@ window.createNaTour = function (journey, stage, bag, remeasure) {
   const ctx = canvas.getContext('2d', { alpha: false });
   if (!ctx || !window.createImageBitmap) return null;
   film.append(canvas);
+  const water = document.createElement('video');
+  water.className = 'na-water-loop';
+  water.muted = water.loop = water.playsInline = true;
+  water.preload = 'none';
+  film.append(water);
+  let waterManifest = {}, waterFrame = -1, waterTimer, waterAllowed = false;
+  fetch('assets/recorrido/water/manifest.json').then(r => r.ok ? r.json() : {}).then(m => { waterManifest = m.frames || {}; }).catch(() => {});
+  function stopWater() {
+    clearTimeout(waterTimer);
+    waterAllowed = false;
+    water.classList.remove('visible');
+    water.pause();
+  }
+  function settleWater() {
+    stopWater();
+    waterAllowed = true;
+    waterTimer = setTimeout(() => {
+      const entry = waterManifest[wanted];
+      if (!waterAllowed || shown !== wanted || !entry || document.hidden) return;
+      if (waterFrame !== wanted) {
+        waterFrame = wanted;
+        water.style.maskImage = `url("${entry.mask}")`;
+        water.src = entry.video;
+      }
+      water.style.objectPosition = canvas.style.objectPosition;
+      water.play().then(() => {
+        if (waterAllowed && shown === wanted && waterFrame === wanted) water.classList.add('visible');
+      }).catch(() => {});
+    }, 250);
+  }
+  bag.on(document, 'visibilitychange', () => { if (document.hidden) stopWater(); });
   const plate = journey.parentElement.querySelector('.na-plate');
   const corridor = stage.querySelector('#corridor');
   const filmEnd = 15.8, closing = 3.2;
@@ -52,6 +83,9 @@ window.createNaTour = function (journey, stage, bag, remeasure) {
   let queue = [], paintId = 0;
   function release() {
     failed = true;
+    stopWater();
+    water.removeAttribute('src');
+    water.load();
     controller.abort();
     cancelAnimationFrame(paintId);
     for (const bitmap of cache.values()) bitmap.close();
@@ -117,6 +151,7 @@ window.createNaTour = function (journey, stage, bag, remeasure) {
   }
   function requestFrame(i) {
     if (i === wanted) return;
+    stopWater();
     const jump = wanted < 0 ? 0 : i - wanted;
     if (jump) direction = jump > 0 ? 1 : -1;
     wanted = i;
@@ -179,7 +214,7 @@ window.createNaTour = function (journey, stage, bag, remeasure) {
   }
 
   return {
-    restAt, inFilm,
+    restAt, inFilm, stopWater, settleWater,
     align(p, range) {
       for (const edge of [5.8 / screens, filmEnd / screens]) {
         if (Math.abs(p - edge) * range <= 1) return edge;
@@ -189,11 +224,13 @@ window.createNaTour = function (journey, stage, bag, remeasure) {
     get active() { return !failed; },
     update(progress, reduced, frame) {
       if (failed || reduced) {
+        stopWater();
         closeFilm(0, frame);
         return progress;
       }
       // Keep 5.8 screens for the approach and 10 for the video.
       const distance = progress * screens;
+      if (!inFilm(progress)) stopWater();
       if (distance >= 1 || wanted >= 0) {
         const x = (distance - 5.8) / 10;
         canvas.style.objectPosition = '50% ' + 50 * ease(x, .02, .19) + '%';
