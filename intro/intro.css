@@ -358,3 +358,6 @@
 
 html .page-inicio .home-opening > .nav.na-tour-complete {position:fixed;top:0;left:0;right:0;opacity:1;visibility:visible;translate:0 0;pointer-events:auto}
 html .page-inicio .nav.na-tour-complete .identity {opacity:1;translate:0 0}
+
+.page-inicio .nav.na-tour-complete {opacity:1 !important;visibility:visible !important;pointer-events:auto !important;z-index:1000}
+.page-inicio .nav.na-tour-complete :is(.identity,.navigation a,.lang,.menu-toggle){opacity:1 !important;transform:none !important;pointer-events:auto !important}

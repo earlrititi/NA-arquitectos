@@ -132,7 +132,7 @@
     // Scrub the actual entrance backwards. Restore it as the next section arrives.
     const travel = clamp((progress - headerStart) / (headerStop - headerStart), 0, 1) * (1 - headerReturn);
     const reverseTime = headerEnd - travel * (headerEnd - controlStarts[0]);
-    renderHeader(Math.min(t, reverseTime));
+    renderHeader(headerReturn === 1 ? headerEnd : Math.min(t, reverseTime));
   }
 
   // Continue the frontal drawing through the actual rectangular door.
@@ -533,7 +533,9 @@
     manual = false;
     if (!frame) measureFrame();
     const offset = window.scrollY - frame.top;
-    headerReturn = clamp((offset - frame.range - frame.storyHeight) / (frame.height * .35), 0, 1);
+    const end = document.getElementById("fin-recorrido");
+    const endReached = end && end.getBoundingClientRect().top <= 1;
+    headerReturn = endReached ? 1 : 0;
     scroll.t = reducedMotion() ? 0 : clamp(offset / frame.range, 0, 1);
     // A fractional viewport anchor can land half a CSS pixel outside the film.
     if (tour?.active) scroll.t = tour.align(scroll.t, frame.range);
