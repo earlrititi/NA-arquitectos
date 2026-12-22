@@ -506,7 +506,7 @@
       return;
     }
     scrubTween = gs.to(scroll, {
-      x: target, duration: .85, ease: 'power3.out', overwrite: true,
+      x: target, duration: .28, ease: 'power2.out', overwrite: true,
       onUpdate: render,
       onComplete: () => { scroll.x = target; scroll.v = 0; scrubTween = null; render(); if (tour?.inFilm(target)) tour.settleWater(); }
     });
