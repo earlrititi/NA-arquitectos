@@ -1,7 +1,7 @@
 /* The home page and the technical view share a single, native scroll range. */
 #journey {
   background: #fff;
-  color: #234765;
+  color: var(--na-blue,#28517d);
   position: relative;
   isolation: isolate;
   overflow-anchor: none;
@@ -96,7 +96,7 @@
   font-weight: 700;
   letter-spacing: 2.5px;
 }
-#journey .scroll-cue { bottom: max(18px, env(safe-area-inset-bottom)); color: #536d80; }
+#journey .scroll-cue { bottom: max(18px, env(safe-area-inset-bottom)); color: var(--na-blue,#28517d); }
 #journey .scroll-cue span { display: block; font-size: 17px; margin-top: 3px; }
 #corridor { position: absolute; inset: 0; overflow: hidden; pointer-events: none; opacity: 0; }
 #corridor[hidden] { display: none; }
@@ -146,7 +146,7 @@
   position: sticky;
   height: var(--nav-size);
   margin-bottom: calc(-1 * var(--nav-size));
-  color: #234765;
+  color: var(--na-blue,#28517d);
   border: none;
   background: linear-gradient(white 65%, rgba(255,255,255,.92) 80%, transparent);
 }
@@ -168,7 +168,7 @@
   top: 12px;
   left: 12px;
   background: white;
-  color: #234765;
+  color: var(--na-blue,#28517d);
   padding: 12px 18px;
 }
 @media (max-width: 650px) {
@@ -248,7 +248,7 @@
   position: absolute;
   inset: 0;
   background: #f4f2ee;
-  color: #141414;
+  color: var(--na-blue,#28517d);
   font: 400 clamp(10px, .8vw, 16px)/1.35 Inter, Arial, sans-serif;
   letter-spacing: .035em;
   text-transform: uppercase;
@@ -329,7 +329,7 @@
 .na-water-loop.visible { opacity:1; transition:opacity .18s ease; }
 @media (prefers-reduced-motion:reduce) { .na-water-loop { display:none; } }
 
-.na-tour-captions {position:absolute;inset:0;z-index:3;pointer-events:none;color:#f4f2ee}
+.na-tour-captions {position:absolute;inset:0;z-index:3;pointer-events:none;color:#fff}
 .na-tour-caption {position:absolute;left:8vw;bottom:15vh;max-width:min(38vw,580px);opacity:0;visibility:hidden;text-shadow:0 2px 22px #000b,0 1px 5px #0009;font-family:"Aeonik Pro Bold",Inter,sans-serif}
 .na-tour-caption.right {left:auto;right:8vw;text-align:right}
 .na-tour-caption small {display:block;font:500 clamp(10px,.8vw,14px)/1.4 "Aeonik Pro Bold",Inter,sans-serif;letter-spacing:.18em;margin-bottom:1.2em}

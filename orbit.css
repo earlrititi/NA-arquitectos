@@ -91,7 +91,7 @@
   align-items: center;
   gap: .65em;
   background: #fff;
-  color: #111;
+  color: var(--na-blue,#28517d);
   padding: .7em 1.1em;
   border-radius: 100px;
   font-size: clamp(11px, calc(var(--card) * .036), 16px);
