@@ -110,3 +110,17 @@ html.forest-viewing {overflow:hidden}
 #bosque .forest-track>.forest-pair {width:100vw;flex:0 0 100vw;z-index:auto}
 #bosque .forest-track article {flex-shrink:0}
 #bosque {--paper:#fff;--ink:#28517d}
+
+/* Cinematic perspective gallery */
+#bosque .forest-carousel {position:relative;flex:0 0 100vw;width:100vw;height:100dvh;overflow:hidden;isolation:isolate;background:#101b2c;color:white}
+#bosque .forest-ambient {position:absolute;inset:-12%;background-size:cover;background-position:center;filter:blur(55px) brightness(.42) saturate(1.25);transform:scale(1.12);transition:background-image .5s ease;z-index:-1}
+#bosque .forest-carousel-heading {position:absolute;top:15vh;left:6vw;right:6vw;display:flex;justify-content:space-between;font-size:clamp(18px,2.6vw,42px);letter-spacing:-.04em}
+#bosque .forest-deck {position:absolute;inset:0;display:grid;place-items:center;perspective:1100px;transform-style:preserve-3d}
+#bosque .forest-deck article {grid-area:1/1;width:clamp(220px,29vw,420px);height:min(58dvh,580px);border-radius:14px;box-shadow:0 22px 65px #0007;border:1px solid #ffffff38;backface-visibility:hidden;transform-origin:center;will-change:transform}
+#bosque .forest-deck article>div {background:linear-gradient(transparent,#07101ee8);color:white;padding:28px 18px 12px;bottom:0}
+#bosque .forest-deck button {font-size:clamp(18px,2vw,30px);min-height:0;padding:10px 0;gap:8px}
+#bosque .forest-deck article.is-open p {margin-bottom:10px;font-size:13px}
+#bosque .forest-progress {position:absolute;bottom:5vh;left:6vw;right:6vw;display:flex;gap:5px}
+#bosque .forest-progress span {flex:1;height:2px;background:#ffffff40;transition:background .3s}
+#bosque .forest-progress span.active {background:white}
+@media(max-width:700px){#bosque .forest-deck article{width:62vw;height:52dvh}#bosque .forest-carousel-heading{top:13vh}}

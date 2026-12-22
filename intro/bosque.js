@@ -83,33 +83,27 @@
   const media = gsap.matchMedia();
   media.add('(prefers-reduced-motion: no-preference)', () => {
     run.classList.add('animated');
-    const distance = () => track.scrollWidth - run.clientWidth;
-    const size = () => {
-      run.style.height = 'calc(200dvh + ' + distance() + 'px)';
-    };
-    size();
-    ScrollTrigger.addEventListener('refreshInit', size);
-    const slide = gsap.to(track, {
-      x: () => -distance(), ease: 'none',
-      scrollTrigger: {
-        trigger: run, start: () => 'top top-=' + innerHeight, end: () => '+=' + distance(),
-        scrub: .42, invalidateOnRefresh: true
-      }
-    });
-    cards.forEach(card => {
-      gsap.fromTo(card.querySelector('div'),{yPercent:100,opacity:0},
-        {yPercent:0,opacity:1,ease:'power2.out',scrollTrigger:{
-          trigger:card,containerAnimation:slide,start:'left 98%',end:'left 65%',scrub:true
-        }});
-    });
-    function focusCard(e) {
-      if (!e.target.matches('button:focus-visible')) return;
-      const card = e.target.closest('article');
-      const center = card.offsetLeft + (card.offsetWidth - run.clientWidth)/2;
-      run.firstElementChild.scrollLeft = 0;
-      window.scrollTo(0, slide.scrollTrigger.start + Math.min(distance(),center));
+    const scene = document.createElement('section');
+    scene.className = 'forest-carousel';
+    scene.innerHTML = '<div class="forest-ambient"></div><div class="forest-carousel-heading"><span data-es="Casa del Bosque" data-en="Forest House">Casa del Bosque</span><output></output></div><div class="forest-deck"></div><div class="forest-progress"></div>';
+    track.append(scene);
+    const deck=scene.querySelector('.forest-deck'), ambient=scene.querySelector('.forest-ambient'), count=scene.querySelector('output'), progress=scene.querySelector('.forest-progress');
+    cards.forEach((card,i)=>{deck.append(card);const bar=document.createElement('span');progress.append(bar);});
+    const distance=()=>innerHeight*cards.length;
+    const size=()=>{run.style.height='calc(200dvh + '+distance()+'px)';};
+    size(); ScrollTrigger.addEventListener('refreshInit',size);
+    let active=-1;
+    function layout(value){
+      const index=Math.max(0,Math.min(cards.length-1,Math.round(value)));
+      if(index!==active){active=index;ambient.style.backgroundImage='url("'+cards[index].querySelector('img').src+'")';count.textContent=String(index+1).padStart(2,'0')+' / '+String(cards.length).padStart(2,'0');[...progress.children].forEach((bar,i)=>bar.classList.toggle('active',i<=index));}
+      cards.forEach((card,i)=>{const d=i-value,abs=Math.abs(d);gsap.set(card,{x:d*Math.min(innerWidth*.36,420),rotationY:-Math.max(-1,Math.min(1,d))*48,scale:1-Math.min(abs,.9)*.22,zIndex:100-Math.round(abs*10),opacity:Math.max(0,1-Math.max(0,abs-1)*.65)});});
     }
-    track.addEventListener('focusin', focusCard);
+    layout(0);
+    const state={value:0};
+    const slide=gsap.timeline({scrollTrigger:{trigger:run,start:()=> 'top top-='+innerHeight,end:()=>'+='+distance(),scrub:.55,invalidateOnRefresh:true}});
+    slide.to(track,{x:()=>-innerWidth,ease:'none',duration:1}).to(state,{value:cards.length-1,ease:'none',duration:cards.length-1,onUpdate:()=>layout(state.value)});
+    function focusCard(e){const card=e.target.closest('article');if(!card||!e.target.matches(':focus-visible'))return;window.scrollTo(0,slide.scrollTrigger.start+innerHeight*(cards.indexOf(card)+1));}
+    track.addEventListener('focusin',focusCard);
     const pair = story.querySelector('.forest-pair');
     const drift = (target, y, trigger = target) => gsap.fromTo(target,
       {yPercent:y}, {yPercent:-y,ease:'none',scrollTrigger:{
@@ -140,6 +134,8 @@
     ScrollTrigger.sort();
     ScrollTrigger.refresh();
     return () => {
+      cards.forEach(card=>{track.append(card);gsap.set(card,{clearProps:"all"});});
+      scene.remove();
       overlay.remove();
       pair.replaceWith(night);
       story.insertBefore(pair,run);
