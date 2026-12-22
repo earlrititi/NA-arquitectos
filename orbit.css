@@ -141,3 +141,13 @@ html:has(#orbit-description[open]) { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) {
   .orbit-panel::before, .orbit-copy { transition: none; }
 }
+
+.orbit-main {background:#fff;color:var(--na-blue,#28517d)}
+.orbit-stage {mask-image:none;perspective:1100px}
+.orbit-world {transform-style:preserve-3d}
+.orbit-ambient {position:absolute;inset:-12%;background-size:cover;background-position:center;filter:blur(55px) saturate(1.15);opacity:.38;transform:scale(1.12);pointer-events:none}
+.orbit-panel {color:#fff;border:1px solid #ffffff80;box-shadow:0 22px 65px #28517d30;backface-visibility:hidden}
+.orbit-progress {position:absolute;bottom:5vh;left:6vw;right:6vw;z-index:110;pointer-events:none;display:grid;gap:12px}
+.orbit-progress output {font-size:14px;text-align:right}
+.orbit-progress div {height:2px;background:#28517d30}
+.orbit-progress span {display:block;height:100%;background:var(--na-blue,#28517d);transform-origin:left;transition:transform .22s ease}

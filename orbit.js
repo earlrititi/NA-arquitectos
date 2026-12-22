@@ -2,6 +2,13 @@
   const data = window.NAProjects;
   const stage = document.querySelector('.orbit-stage');
   if (!stage || !data?.length) return;
+  const ambient = document.createElement('div');
+  ambient.className = 'orbit-ambient';
+  const progress = document.createElement('div');
+  progress.className = 'orbit-progress';
+  progress.innerHTML = '<output></output><div><span></span></div>';
+  stage.prepend(ambient);stage.append(progress);
+  let previous = -1;
   const world = stage.querySelector('.orbit-world');
   const dialog = document.querySelector('#orbit-description');
   const photos = document.querySelector('#orbit-photos');
@@ -93,6 +100,7 @@
     if (!width) return;
     selected = mod(Math.round(position));
     const active = hover >= 0 ? hover : selected;
+    if(previous !== selected){previous=selected;ambient.style.backgroundImage='url("'+data[selected].photos[0]+'")';progress.querySelector('output').textContent=String(selected+1).padStart(2,'0')+' / '+data.length;progress.querySelector('span').style.transform='scaleX('+((selected+1)/data.length)+')';}
     panels.forEach((button, i) => {
       const x = distance(i - position) * step;
       const visible = Math.abs(x) < width / 2 + card / 2;
@@ -110,17 +118,13 @@
       const tab = i === selected ? 0 : -1;
       if (button.tabIndex !== tab) button.tabIndex = tab;
       button.classList.toggle('is-active', i === active);
-      button.style.transform = 'translate3d(' + (x - card / 2) + 'px,-50%,0)';
-      const scaleAt = u => 1 + bend * Math.pow((x + u * card) * 2 / width, 2);
-      const left = scaleAt(-.5), right = scaleAt(.5);
-      const outer = Math.max(left,right);
-      const a = (1 - left / outer) * 50, b = (1 - right / outer) * 50;
-      button.style.height = height * outer + 'px';
-      button.style.clipPath = 'polygon(0 '+a+'%,100% '+b+'%,100% '+(100-b)+'%,0 '+(100-a)+'%)';
-      button.style.setProperty('--inset', (outer - Math.min(left,right)) * height / 2 + 'px');
-      button.orbitFrame = { x, card, height, bend, radius };
+      const d = distance(i-position), abs = Math.abs(d);
+      button.style.transform = `translate3d(${d*step*.8-card/2}px,-50%,0) rotateY(${-Math.max(-1,Math.min(1,d))*48}deg) scale(${1-Math.min(abs,.9)*.22})`;
+      button.style.height = height+'px';
+      button.style.zIndex = 100-Math.round(abs*10);
+      button.style.opacity = Math.max(0,1-Math.max(0,abs-1)*.35);
     });
-    stage.dispatchEvent(new Event('orbitframe'));
+
   }
 
   function wake() {

@@ -512,8 +512,6 @@
     });
   }
   bag.add(() => { scrubTween?.kill(); trigger?.kill(); });
-  let restTimer;
-  bag.add(() => clearTimeout(restTimer));
   function advance(dt) {
     if (!tour?.active || !tour.inFilm(scroll.x) || !tour.inFilm(scroll.t)) return stepS(scroll, dt);
     // Direct frame mapping during the film: no inertial tail.
@@ -539,8 +537,6 @@
     scroll.t = reducedMotion() ? 0 : clamp(offset / frame.range, 0, 1);
     // A fractional viewport anchor can land half a CSS pixel outside the film.
     if (tour?.active) scroll.t = tour.align(scroll.t, frame.range);
-    clearTimeout(restTimer);
-    restTimer = null;
     opening?.classList.toggle('in-intro', offset < frame.range + frame.storyHeight + frame.height*.94);
     // A landing on an anchor or a restored page can be outside the observer.
     if (useGsap) {
@@ -581,7 +577,7 @@
   window.naIntro = {
     seek(seconds, progress = 0) { scrubTween?.kill(); scrubTween = null; headerReturn = 0; manual = true; elapsed = clamp(seconds, 0, duration); scroll.x = scroll.t = clamp(progress, 0, 1); render(); },
     play() { manual = false; elapsed = 0; onScroll(); },
-    get settled() { return manual || reducedMotion() || (!scrubTween && !restTimer && scroll.x === scroll.t && scroll.v === 0); },
+    get settled() { return manual || reducedMotion() || (!scrubTween && scroll.x === scroll.t && scroll.v === 0); },
     destroy: bag.dispose,
   };
   onScroll(); render();
