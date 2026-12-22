@@ -216,7 +216,9 @@
 
     }
 
-    leaves.style.display = 'block';
+    // At full zoom the jambs can still cross a wide screen.
+    leaves.style.display = tour?.active && f >= 1 ? 'none' : 'block';
+    leaves.style.opacity = tour?.active ? String(1 - phase(f, .97, .03)) : '';
     leaves.setAttribute('viewBox',`0 0 ${w} ${h}`);
     leafLeft.setAttribute('d',pathData(geo.left.map(map)));
     leafRight.setAttribute('d',pathData(geo.right.map(map)));
@@ -449,7 +451,8 @@
   function render() {
     const reduced = reducedMotion();
     const progress = reduced ? 0 : clamp(scroll.x,0,1);
-    const total = tour ? tour.update(progress, reduced) : progress;
+    if (!frame) measureFrame();
+    const total = tour ? tour.update(progress, reduced, frame) : progress;
     const x = reduced ? (location.hash === '#puerta-n' ? .3375 : .64) : clamp(total / drawingEnd, 0, 1);
     const passage = photoReady ? clamp((total - drawingEnd) / (1 - drawingEnd), 0, 1) : 0;
     const p = camPhase(x, 0, .185);
@@ -458,7 +461,6 @@
     const key = `${t}:${total}:${x}:${headerReturn}`;
     if (key === previous) return;
     previous = key;
-    if (!frame) measureFrame();
     if (t !== drawnTime) {
       draw(t * (drawingDuration / duration));
       drawnTime = t;
@@ -488,10 +490,19 @@
     opening?.classList.toggle('on-photo', !reduced && passage > .87);
   }
 
+  let restTimer;
+  bag.add(() => clearTimeout(restTimer));
+  function advance(dt) {
+    if (!tour?.active || !tour.inFilm(scroll.x) || !tour.inFilm(scroll.t)) return stepS(scroll, dt);
+    // One refresh-rate-independent lerp instead of stacking it on the spring.
+    scroll.v = 0;
+    scroll.x += (scroll.t - scroll.x) * (1 - Math.pow(.90, dt * 60));
+    return Math.abs(scroll.t - scroll.x) > scroll.eps;
+  }
   const loop = register(stage, dt => {
     if (manual) return false;
     elapsed = Math.min(duration, elapsed + dt);
-    const moving = stepS(scroll, dt);
+    const moving = advance(dt);
     if (!moving) { scroll.x = scroll.t; scroll.v = 0; }
     render();
     return !reducedMotion() && (elapsed < duration || moving);
@@ -502,6 +513,18 @@
     const offset = window.scrollY - frame.top;
     headerReturn = clamp((offset - frame.range) / (frame.height * .35), 0, 1);
     scroll.t = reducedMotion() ? 0 : clamp(offset / frame.range, 0, 1);
+    // A fractional viewport anchor can land half a CSS pixel outside the film.
+    if (tour?.active) scroll.t = tour.align(scroll.t, frame.range);
+    clearTimeout(restTimer);
+    restTimer = null;
+    if (tour?.active && tour.inFilm(scroll.t)) {
+      restTimer = setTimeout(() => {
+        restTimer = null;
+        if (manual || reducedMotion() || !tour.active) return;
+        scroll.t = tour.restAt(scroll.t);
+        loop.wake();
+      }, 175);
+    }
     opening?.classList.toggle('in-intro', offset < frame.range + frame.height*.94);
     // A landing on an anchor or a restored page can be outside the observer.
     if (offset >= frame.range + frame.height || offset < -frame.height) {
@@ -531,7 +554,7 @@
   window.naIntro = {
     seek(seconds, progress = 0) { headerReturn = 0; manual = true; elapsed = clamp(seconds, 0, duration); scroll.x = scroll.t = clamp(progress, 0, 1); render(); },
     play() { manual = false; elapsed = 0; onScroll(); },
-    get settled() { return manual || reducedMotion() || (scroll.x === scroll.t && scroll.v === 0); },
+    get settled() { return manual || reducedMotion() || (!restTimer && scroll.x === scroll.t && scroll.v === 0); },
     destroy: bag.dispose,
   };
   onScroll(); render();

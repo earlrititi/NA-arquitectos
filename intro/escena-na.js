@@ -9,8 +9,8 @@
     <span id="alzado-v08" aria-hidden="true"></span>
     <span id="puerta-pasillo" aria-hidden="true"></span>
     <div id="stage">
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="-150 -226 1022 638" width="1533" height="957" role="img" aria-labelledby="title desc">
-<title id="title">NA Arquitectos — plano de construcción geométrica</title><desc id="desc">Logotipo reconstruido a partir de una retícula exacta con cotas en unidades de dibujo no físicas.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-150 -226 1022 638" width="1533" height="957" role="img" aria-label="${en ? 'NA Arquitectos — geometric construction drawing' : 'NA Arquitectos — plano de construcción geométrica'}" aria-describedby="desc">
+<desc id="desc">Logotipo reconstruido a partir de una retícula exacta con cotas en unidades de dibujo no físicas.</desc>
 <defs></defs>
 <style>
 .ext,.dim,.tick,.guide,.axis,.detail{fill:none;stroke-linecap:butt;stroke-linejoin:miter}
