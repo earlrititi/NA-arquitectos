@@ -126,3 +126,6 @@ body:has(> .nav:not(.nav-overlay)) {
 @media (prefers-reduced-motion: reduce) {
   .nav .navigation a::after { transition: none; }
 }
+
+h1, h1 span, h1 em, h1 i {font-family:"Aeonik Pro Bold",sans-serif !important}
+.page-inicio {--cream:#fff;--paper:#fff;--ink:#28517d;--accent:#28517d;--line:rgba(40,81,125,.23)}

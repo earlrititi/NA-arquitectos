@@ -85,14 +85,14 @@
     run.classList.add('animated');
     const distance = () => track.scrollWidth - run.clientWidth;
     const size = () => {
-      run.style.height = 'calc(100dvh + ' + distance() + 'px)';
+      run.style.height = 'calc(200dvh + ' + distance() + 'px)';
     };
     size();
     ScrollTrigger.addEventListener('refreshInit', size);
     const slide = gsap.to(track, {
       x: () => -distance(), ease: 'none',
       scrollTrigger: {
-        trigger: run, start: 'top top', end: () => '+=' + distance(),
+        trigger: run, start: () => 'top top-=' + innerHeight, end: () => '+=' + distance(),
         scrub: .42, invalidateOnRefresh: true
       }
     });
@@ -119,21 +119,31 @@
     pair.classList.add('joining');
     const night = story.querySelector('.forest-night');
     const halves = pair.querySelectorAll('.forest-half');
+    const overlay = night.cloneNode(true);
+    overlay.querySelector('img').remove();
+    overlay.classList.add('forest-join-copy');
+    pair.append(overlay);
+    night.replaceWith(pair);
+    run.classList.add("forest-continuous");
     const join = gsap.timeline({
       scrollTrigger: {
-        trigger: pair, start: 'top top', end: '+=100%',
-        pin: true, scrub: true, invalidateOnRefresh: true,
+        trigger: run, start: 'top top', end: () => '+=' + innerHeight,
+        scrub: true, invalidateOnRefresh: true,
         refreshPriority: 1
       }
     });
     join.to(pair, {'--split': '0vw', '--inset': '0vh', '--outer': '0vw', ease:'none', duration:.75}, 0)
       .to(halves, {filter:'brightness(.29)',ease:'none',duration:.35}, .65)
       .to(pair, {backgroundColor:'#07101e',ease:'none',duration:.35}, .65);
-    gsap.fromTo(night.querySelectorAll('h2, small'), {opacity:0},
-      {opacity:1,ease:'none',scrollTrigger:{trigger:run,start:'top bottom',end:'top top',scrub:true}});
+    join.fromTo(overlay.querySelectorAll('h2 span, small'),
+      {autoAlpha:0,y:24},{autoAlpha:1,y:0,duration:.32,stagger:.035,ease:'power2.out',immediateRender:true},1.06);
     ScrollTrigger.sort();
     ScrollTrigger.refresh();
     return () => {
+      overlay.remove();
+      pair.replaceWith(night);
+      story.insertBefore(pair,run);
+      run.classList.remove("forest-continuous");
       pair.classList.remove('joining');
       track.removeEventListener('focusin',focusCard);
       ScrollTrigger.removeEventListener('refreshInit',size);

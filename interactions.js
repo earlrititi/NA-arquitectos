@@ -1,9 +1,55 @@
 (()=>{
- const query = new URLSearchParams(location.search); const lang = query.get('lang')==='en'?'en':'es';
- document.documentElement.lang=lang;
- document.querySelectorAll('[data-es][data-en]').forEach(el=>el.textContent=el.getAttribute('data-'+lang));
- document.querySelectorAll('a[data-lang]').forEach(a=>a.classList.toggle('current',a.dataset.lang===lang));
- document.querySelectorAll('a[data-local]').forEach(a=>{const dest=a.getAttribute('href').split('?')[0];a.setAttribute('href',dest+(lang==='en'?'?lang=en':''));});
+ let lang = 'es';
+ const attributeTranslations = {"Abrir el men?": "Open menu", "Imagen conceptual de arquitectura": "Conceptual architectural image", "Cerrar proyecto": "Close project", "Galer?a de proyectos": "Project gallery", "Galer?a de fotograf?as": "Photo gallery", "Anterior": "Previous", "Siguiente": "Next", "Cerrar": "Close", "Ampliar fotograf?a": "Enlarge photo", "nombre@ejemplo.com": "name@example.com", "Nombre / Name": "Name", "Prototipo conceptual del redise?o N+A Arquitectos": "Conceptual prototype of the N+A Arquitectos redesign"};
+ const translate = root => {
+   const attrNodes = [...root.querySelectorAll("[aria-label],[alt],[placeholder],meta[name=description]")];
+   if(root.matches?.("[aria-label],[alt],[placeholder],meta[name=description]")) attrNodes.unshift(root);
+   for(const el of attrNodes) for(const attr of ["aria-label","alt","placeholder","content"]) {
+     const value=el.getAttribute(attr);
+     if(!value) continue;
+     const es=attributeTranslations[value]?value:Object.keys(attributeTranslations).find(k=>attributeTranslations[k]===value);
+     if(es) el.setAttribute(attr,lang==="en"?attributeTranslations[es]:es);
+   }
+   const nodes = [...root.querySelectorAll('[data-es][data-en]')];
+   if(root.matches?.('[data-es][data-en]')) nodes.unshift(root);
+   for(const el of nodes) {
+     const value=el.dataset[lang];
+     if(el.textContent!==value) el.textContent=value;
+   }
+ };
+ function applyLanguage(next, updateUrl=false) {
+   lang=next==='en'?'en':'es';
+   document.documentElement.lang=lang;
+   translate(document);
+   document.querySelectorAll('a[data-lang]').forEach(a=>{
+     a.classList.toggle('current',a.dataset.lang===lang);
+     if(a.dataset.lang===lang) a.setAttribute('aria-current','true');
+     else a.removeAttribute('aria-current');
+   });
+   document.querySelectorAll('a[data-local]').forEach(a=>{
+     const url=new URL(a.getAttribute('href'),location.href);
+     if(lang==='en') url.searchParams.set('lang','en'); else url.searchParams.delete('lang');
+     a.setAttribute('href',url.pathname+url.search+url.hash);
+   });
+   if(updateUrl){
+     const url=new URL(location.href);
+     if(lang==='en') url.searchParams.set('lang','en'); else url.searchParams.delete('lang');
+     history.replaceState(history.state,'',url);
+   }
+   document.dispatchEvent(new CustomEvent('na:language',{detail:{lang}}));
+ }
+ applyLanguage(new URLSearchParams(location.search).get('lang'));
+ document.addEventListener('click',e=>{
+   const a=e.target.closest('a[data-lang]');
+   if(!a || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || e.button!==0) return;
+   e.preventDefault();
+   applyLanguage(a.dataset.lang,true);
+ });
+ new MutationObserver(records=>{
+   for(const record of records) for(const node of record.addedNodes)
+     if(node.nodeType===1) translate(node);
+ }).observe(document.body,{childList:true,subtree:true});
+ window.addEventListener('popstate',()=>applyLanguage(new URLSearchParams(location.search).get('lang')));
  const nav = document.querySelector('.nav');
  if (nav) {
    const toggle = nav.querySelector('.menu-toggle');
@@ -64,13 +110,23 @@
      if (progress !== goal) schedule();
      else last = 0;
    }
+   function syncTourNav() {
+     const journey=document.getElementById('journey');
+     const bosque=document.getElementById('bosque');
+     if(!journey || !bosque || reduced.matches) {nav.classList.remove('na-tour-hidden');return;}
+     const hidden=window.scrollY>80 && bosque.getBoundingClientRect().bottom>1;
+     nav.classList.toggle('na-tour-hidden',hidden);
+     if(hidden && nav.classList.contains('menu-open')) setMenu(false);
+   }
    function schedule() {
+     syncTourNav();
      if (!frame) frame = requestAnimationFrame(update);
    }
    window.addEventListener('scroll', schedule, {passive:true});
    window.addEventListener('pageshow', schedule);
    reduced.addEventListener('change', schedule);
    update(performance.now());
+   syncTourNav(); window.addEventListener("resize",syncTourNav);
  }
  const form=document.getElementById('contact-prototype');
  if(form)form.addEventListener('submit',e=>{e.preventDefault();form.querySelector('.form-message').textContent=lang==='en'?'Prototype only: the message was not sent.':'Prototipo: el mensaje no se ha enviado.';});

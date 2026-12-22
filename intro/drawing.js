@@ -499,7 +499,7 @@
     tour?.stopWater();
     scrubTween = null;
     scrubTarget = target;
-    if (immediate || reducedMotion()) {
+    if (immediate || reducedMotion() || (tour?.active && (tour.inFilm(target) || tour.inFilm(scroll.x)))) {
       scroll.x = target;
       scroll.v = 0;
       render();
@@ -516,9 +516,9 @@
   bag.add(() => clearTimeout(restTimer));
   function advance(dt) {
     if (!tour?.active || !tour.inFilm(scroll.x) || !tour.inFilm(scroll.t)) return stepS(scroll, dt);
-    // One refresh-rate-independent lerp instead of stacking it on the spring.
+    // Direct frame mapping during the film: no inertial tail.
     scroll.v = 0;
-    scroll.x += (scroll.t - scroll.x) * (1 - Math.pow(.90, dt * 60));
+    scroll.x = scroll.t;
     return Math.abs(scroll.t - scroll.x) > scroll.eps;
   }
   const loop = register(stage, dt => {
@@ -539,14 +539,6 @@
     if (tour?.active) scroll.t = tour.align(scroll.t, frame.range);
     clearTimeout(restTimer);
     restTimer = null;
-    if (!useGsap && tour?.active && tour.inFilm(scroll.t)) {
-      restTimer = setTimeout(() => {
-        restTimer = null;
-        if (manual || reducedMotion() || !tour.active) return;
-        scroll.t = tour.restAt(scroll.t);
-        loop.wake();
-      }, 175);
-    }
     opening?.classList.toggle('in-intro', offset < frame.range + frame.storyHeight + frame.height*.94);
     // A landing on an anchor or a restored page can be outside the observer.
     if (useGsap) {

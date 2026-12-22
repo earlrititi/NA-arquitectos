@@ -328,3 +328,25 @@
 .na-water-loop { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; pointer-events:none; opacity:0; filter:url(#na-tour-light); mask-mode:alpha; mask-size:cover; mask-position:center; mask-repeat:no-repeat; }
 .na-water-loop.visible { opacity:1; transition:opacity .18s ease; }
 @media (prefers-reduced-motion:reduce) { .na-water-loop { display:none; } }
+
+.na-tour-captions {position:absolute;inset:0;z-index:3;pointer-events:none;color:#f4f2ee}
+.na-tour-caption {position:absolute;left:8vw;bottom:15vh;max-width:min(38vw,580px);opacity:0;visibility:hidden;text-shadow:0 2px 22px #000b,0 1px 5px #0009;font-family:"Aeonik Pro Bold",Inter,sans-serif}
+.na-tour-caption.right {left:auto;right:8vw;text-align:right}
+.na-tour-caption small {display:block;font:500 clamp(10px,.8vw,14px)/1.4 "Aeonik Pro Bold",Inter,sans-serif;letter-spacing:.18em;margin-bottom:1.2em}
+.na-tour-caption p {margin:0;font:400 clamp(25px,3.3vw,60px)/1.12 "Aeonik Pro Bold",Inter,sans-serif;letter-spacing:-.035em;text-wrap:balance}
+@media(max-width:760px){.na-tour-caption,.na-tour-caption.right {left:7vw;right:7vw;bottom:18vh;max-width:86vw;text-align:left}}
+@media(prefers-reduced-motion:reduce){.na-tour-captions{display:none}}
+.plate-studio img {display:block;width:clamp(72px,9vw,140px);height:auto;filter:brightness(0);object-fit:contain}
+.plate-title > div,.plate-end > div {font-family:"Aeonik Pro Bold",sans-serif;font-weight:400;letter-spacing:-.045em}
+.plate-title i,.plate-end i {font-family:"Aeonik Pro Bold",sans-serif;font-style:normal}
+.intro-message,.intro-message span,.intro-line,.intro-line > span {font-family:"Aeonik Pro Bold",sans-serif !important;font-style:normal}
+.na-plate::before {content:none;display:none}
+.na-plate > .plate-studio {left:0;right:0;width:100%;box-sizing:border-box;transform:none;padding:0;display:flex;justify-content:center;align-items:center;background:transparent}
+.plate-studio img {margin:0 auto}
+.na-plate > .plate-studio {top:50%;transform:translateY(-50%)}
+.plate-studio img {width:clamp(48px,6vw,93.333px)}
+.na-plate {background:#fff;color:var(--na-blue,#28517d)}
+.page-inicio .nav {transition:opacity .35s ease,translate .35s ease,visibility .35s}
+.page-inicio .nav.na-tour-hidden {opacity:0;translate:0 -100%;visibility:hidden;pointer-events:none}
+@media(prefers-reduced-motion:reduce){.page-inicio .nav{transition:none}}
+#stage .intro-message .intro-italic {font-family:'Aeonik Pro Bold Italic',sans-serif !important;font-style:normal !important}

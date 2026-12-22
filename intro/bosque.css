@@ -94,3 +94,19 @@ html.forest-viewing {overflow:hidden}
 .forest-viewer .forest-close {right:3vw;top:3vh}
 .forest-viewer output {position:absolute;bottom:3vh;left:50%;transform:translateX(-50%);background:#10141999;padding:8px 14px;font:13px Inter,sans-serif}
 @media(prefers-reduced-motion:reduce) {#bosque .forest-track article>img {transition:none}}
+#bosque h2, #bosque .forest-track button {font-family:"Aeonik Pro Bold",sans-serif}
+#bosque {--display:"Aeonik Pro Bold",sans-serif}
+#bosque h2, #bosque h2 span, #bosque .forest-index div, #bosque .forest-track button, #bosque .forest-track button span {font-family:"Aeonik Pro Bold",sans-serif !important}
+#bosque .forest-night h2 {font-size:min(5.8vw,11svh);letter-spacing:-.045em}
+#bosque .forest-night h2 span {width:6.5em}
+#bosque .forest-join-copy {position:absolute;inset:0;width:100%;height:100%;background:transparent;pointer-events:none}
+@media(max-width:700px){#bosque .forest-night h2 {font-size:10vw}}
+#bosque .forest-night[hidden] {display:none !important}
+
+#bosque .forest-run.forest-continuous {margin-top:-100dvh;position:relative}
+#bosque .forest-pair.joining {z-index:2}
+#bosque .forest-run.forest-continuous .forest-night {flex-shrink:0}
+#bosque .forest-run.forest-continuous {margin-top:0}
+#bosque .forest-track>.forest-pair {width:100vw;flex:0 0 100vw;z-index:auto}
+#bosque .forest-track article {flex-shrink:0}
+#bosque {--paper:#fff;--ink:#28517d}

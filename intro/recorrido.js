@@ -12,6 +12,39 @@ window.createNaTour = function (journey, stage, bag, remeasure) {
   water.muted = water.loop = water.playsInline = true;
   water.preload = 'none';
   film.append(water);
+  const captions = document.createElement('div');
+  captions.className = 'na-tour-captions';
+  const chapters = [
+    [.045,.22,'01 / CASA DEL BOSQUE','La arquitectura comienza con la luz.'],
+    [.25,.43,'02 / MATERIALIDAD','La materia define el espacio.'],
+    [.47,.65,'03 / CONTINUIDAD','Dentro y fuera, un mismo lugar.'],
+    [.69,.94,'04 / NATURALEZA','Habitar en equilibrio con el paisaje.']
+  ].map(([start,end,label,copy],i) => {
+    const el = document.createElement('div');
+    el.className = 'na-tour-caption' + (i%2 ? ' right' : '');
+    const small = document.createElement('small');
+    small.dataset.es = label;
+    small.dataset.en = ['01 / CASA DEL BOSQUE','02 / MATERIALITY','03 / CONTINUITY','04 / NATURE'][i];
+    small.textContent = label;
+    const title = document.createElement('p');
+    title.dataset.es = copy;
+    title.dataset.en = ['Architecture begins with light.','Materials define the space.','Inside and outside, one continuous space.','Living in harmony with the landscape.'][i];
+    title.textContent = copy;
+    el.append(small,title);
+    captions.append(el);
+    return {start,end,el};
+  });
+  film.append(captions);
+  function updateCaptions(x) {
+    for (const {start,end,el} of chapters) {
+      const enter = ease(x,start,start+.045);
+      const exit = ease(x,end-.045,end);
+      const opacity = enter*(1-exit);
+      el.style.opacity = opacity;
+      el.style.transform = 'translate3d(0,' + (18*(1-enter)-12*exit) + 'px,0)';
+      el.style.visibility = opacity > 0 ? 'visible' : 'hidden';
+    }
+  }
   let waterManifest = {}, waterFrame = -1, waterTimer, waterAllowed = false;
   fetch('assets/recorrido/water/manifest.json').then(r => r.ok ? r.json() : {}).then(m => { waterManifest = m.frames || {}; }).catch(() => {});
   function stopWater() {
@@ -77,8 +110,8 @@ window.createNaTour = function (journey, stage, bag, remeasure) {
   const cache = new Map(), pending = new Set(), missing = new Set();
   const controller = new AbortController();
   // Keep the decoded window bounded even at 1080p.
-  const limit = size === 1920 ? 15 : small ? 16 : 24;
-  const ahead = size === 1920 ? 10 : small ? 9 : 15;
+  const limit = size === 1920 ? 24 : small ? 16 : 32;
+  const ahead = size === 1920 ? 16 : small ? 9 : 20;
   let failed = false, ready = false, wanted = -1, shown = -1, direction = 1;
   let queue = [], paintId = 0;
   function release() {
@@ -159,13 +192,13 @@ window.createNaTour = function (journey, stage, bag, remeasure) {
     if (!cache.has(0)) queue.push(0);
     if (!cache.has(last)) queue.push(last);
     // At speed fetch a projected frame before filling the local window.
-    if (Math.abs(jump) > 1) queue.push(i + jump);
+    if (Math.abs(jump) > 1) queue.push(i + Math.sign(jump)*Math.min(ahead,Math.abs(jump)));
     for (let n = 1; n <= ahead; n++) {
       queue.push(i + n*direction);
-      if (n <= 4) queue.push(i - n*direction);
+      if (n <= 6) queue.push(i - n*direction);
     }
     pump();
-    paint();
+    if (!paintId) paintId = requestAnimationFrame(paint);
   }
   bag.add(() => {
     release();
@@ -225,11 +258,13 @@ window.createNaTour = function (journey, stage, bag, remeasure) {
     update(progress, reduced, frame) {
       if (failed || reduced) {
         stopWater();
+        updateCaptions(-1);
         closeFilm(0, frame);
         return progress;
       }
       // Keep 5.8 screens for the approach and 10 for the video.
       const distance = progress * screens;
+      updateCaptions((distance - 5.8) / 10);
       if (!inFilm(progress)) stopWater();
       if (distance >= 1 || wanted >= 0) {
         const x = (distance - 5.8) / 10;
