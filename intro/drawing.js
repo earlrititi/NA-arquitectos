@@ -499,7 +499,7 @@
     tour?.stopWater();
     scrubTween = null;
     scrubTarget = target;
-    if (immediate || reducedMotion() || (tour?.active && (tour.inFilm(target) || tour.inFilm(scroll.x)))) {
+    if (immediate || window.naLenis || reducedMotion() || (tour?.active && (tour.inFilm(target) || tour.inFilm(scroll.x)))) {
       scroll.x = target;
       scroll.v = 0;
       render();

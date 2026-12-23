@@ -93,7 +93,7 @@
       x: () => -distance(), ease: 'none',
       scrollTrigger: {
         trigger: run, start: () => 'top top-=' + innerHeight, end: () => '+=' + distance(),
-        scrub: .42, invalidateOnRefresh: true
+        scrub: window.naLenis ? true : .22, invalidateOnRefresh: true
       }
     });
     cards.forEach(card => {
@@ -113,7 +113,7 @@
     const pair = story.querySelector('.forest-pair');
     const drift = (target, y, trigger = target) => gsap.fromTo(target,
       {yPercent:y}, {yPercent:-y,ease:'none',scrollTrigger:{
-        trigger, start:'top bottom',end:'bottom top',scrub:.22
+        trigger, start:'top bottom',end:'bottom top',scrub:window.naLenis ? true : .22
       }});
     drift(story.querySelector('.forest-lead > img'), 5, story.querySelector('.forest-lead'));
     pair.classList.add('joining');
