@@ -353,4 +353,14 @@ html .page-inicio .home-opening > .nav.na-tour-complete {position:fixed;top:0;le
 html .page-inicio .nav.na-tour-complete .identity {opacity:1;translate:0 0}
 
 .page-inicio .nav.na-tour-complete {opacity:1 !important;visibility:visible !important;pointer-events:auto !important;z-index:1000}
-.page-inicio .nav.na-tour-complete :is(.identity,.navigation a,.lang,.menu-toggle){opacity:1 !important;transform:none !important;pointer-events:auto !important}
+.page-inicio .nav.na-tour-complete :is(.identity,.navigation a,.lang,.menu-toggle){transform:none !important;pointer-events:auto !important}
+
+@keyframes na-nav-descend {from {translate:0 -110%;opacity:0} to {translate:0 0;opacity:1}}
+@media (prefers-reduced-motion:no-preference){
+.page-inicio .nav.na-tour-complete :is(.identity,.navigation a,.lang,.menu-toggle){animation:na-nav-descend .65s cubic-bezier(.2,.7,.2,1) both;animation-delay:var(--nav-delay,0s)}
+.page-inicio .nav.na-tour-complete .navigation a:nth-child(1){--nav-delay:.08s}
+.page-inicio .nav.na-tour-complete .navigation a:nth-child(2){--nav-delay:.16s}
+.page-inicio .nav.na-tour-complete .navigation a:nth-child(3){--nav-delay:.24s}
+.page-inicio .nav.na-tour-complete .navigation a:nth-child(4){--nav-delay:.32s}
+.page-inicio .nav.na-tour-complete .lang{--nav-delay:.4s}
+}

@@ -60,7 +60,7 @@
   // One clock for the artwork, the two statements and the header.
   const lines = message ? [...message.querySelectorAll('.intro-line > span')] : [];
   const lineStarts = [3.15, 3.27, 3.63, 3.73];
-  const header = opening && document.querySelector('.page-inicio > .nav');
+  const header = opening && document.querySelector('.page-inicio .nav');
   const controls = header ? [
     ...header.querySelectorAll('.navigation a'),
     header.querySelector('.lang'),
@@ -91,9 +91,9 @@
     if (t === lastHeaderTime) return;
     lastHeaderTime = t;
     controls.forEach((node, i) => {
-      enter(node, clamp((t - controlStarts[i]) / .33, 0, 1), 32);
+      enter(node, clamp((t - controlStarts[i]) / .48, 0, 1), -125);
     });
-    enter(brand, clamp(1 - (headerEnd - t) / .54, 0, 1), -145);
+    enter(brand, clamp((t - 3.82) / .65, 0, 1), -145);
     // Fade the glass with the last link so it leaves no empty strip.
     const glass = phase(t, controlStarts[0], .33);
     header.style.opacity = glass === 1 ? '' : String(glass);
