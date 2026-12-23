@@ -217,7 +217,8 @@ window.createNaTour = function (journey, stage, bag, remeasure) {
     return u*u*(3 - 2*u);
   }
   function closeFilm(t, { width: w, height: h }) {
-    const zoom = ease(t, 1, 1.4375);
+    const zoom = ease(t, 1, 1.30);
+    stage.classList.toggle("showcase-ready", zoom >= .999);
     plate.style.zIndex = zoom > 0 ? "2" : "";
     plate.style.background = zoom > 0 ? "transparent" : "";
     plate.style.color = zoom > 0 ? `rgb(${Math.round(40+215*zoom)},${Math.round(81+174*zoom)},${Math.round(125+130*zoom)})` : "";

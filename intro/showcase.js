@@ -27,8 +27,14 @@
   root.querySelector("[data-view]").onclick=()=>open.click();
   open.onclick=()=>{clearTimeout(timer);dialog.querySelector('h2').textContent=title(projects[index]);dialog.querySelector('.showcase-photos').replaceChildren(...projects[index].photos.map((src,i)=>{const img=new Image();img.src=src;img.alt=title(projects[index])+' '+(i+1);img.loading='lazy';return img;}));dialog.showModal();window.naLenis?.stop();schedule();};
   dialog.querySelector('button').onclick=()=>dialog.close();dialog.addEventListener('close',()=>{window.naLenis?.start();open.focus({preventScroll:true});started=performance.now();schedule();});
-  document.addEventListener('visibilitychange',schedule);new IntersectionObserver(([e])=>{const next=e.intersectionRatio>.6;if(next&&!visible)started=performance.now();visible=next;schedule();},{threshold:[0,.6,1]}).observe(root);
+  document.addEventListener('visibilitychange',schedule);new IntersectionObserver(([e])=>{const next=e.intersectionRatio>.6 && !root.inert;if(next&&!visible)started=performance.now();visible=next;schedule();},{threshold:[0,.6,1]}).observe(root);
   root.addEventListener('keydown',e=>{if(dialog.open)return;if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();show(index+(e.key==='ArrowRight'?1:-1));}});
   let touch=null;open.addEventListener('touchstart',e=>{touch=[e.touches[0].clientX,e.touches[0].clientY];},{passive:true});open.addEventListener('touchend',e=>{if(!touch)return;const dx=e.changedTouches[0].clientX-touch[0],dy=e.changedTouches[0].clientY-touch[1];touch=null;if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(dy)*1.5){e.preventDefault();show(index+(dx<0?1:-1));}},{passive:false});
+  const stage=document.querySelector('#stage');
+  if(stage && document.querySelector('#journey.has-tour') && !reduced.matches){
+    stage.append(root);root.classList.add('showcase-integrated');
+    const sync=()=>{const ready=stage.classList.contains('showcase-ready');root.inert=!ready;root.setAttribute('aria-hidden',String(!ready));const next=ready && root.getBoundingClientRect().bottom>innerHeight*.6 && root.getBoundingClientRect().top<innerHeight*.4;if(next&&!visible)started=performance.now();visible=next;schedule();};
+    new MutationObserver(sync).observe(stage,{attributes:true,attributeFilter:['class']});sync();
+  }
   root.hidden=false;show(0);
 })();

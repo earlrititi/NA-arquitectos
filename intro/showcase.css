@@ -23,3 +23,6 @@
 .showcase-copy{overflow-wrap:anywhere}.showcase-copy span{max-width:90%;text-wrap:balance}.showcase-open{touch-action:pan-y}
 @media(max-width:600px){.showcase-controls{left:4%;right:4%;gap:7px}.showcase-controls .showcase-view{padding:0 12px}.showcase-progress{display:none}.showcase-controls output{font-size:10px}}
 @media(prefers-reduced-motion:reduce){.showcase-controls button{transition:none}}
+
+#stage > .showcase-integrated{position:absolute;inset:0;height:100%;z-index:5;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .35s ease,visibility .35s}
+#stage.showcase-ready > .showcase-integrated{opacity:1;visibility:visible;pointer-events:auto}
