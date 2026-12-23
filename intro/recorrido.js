@@ -73,7 +73,7 @@ window.createNaTour = function (journey, stage, bag, remeasure) {
   bag.on(document, 'visibilitychange', () => { if (document.hidden) stopWater(); });
   const plate = journey.parentElement.querySelector('.na-plate');
   const corridor = stage.querySelector('#corridor');
-  const filmEnd = 15.8, closing = 3.2;
+  const filmEnd = 15.8, closing = 4.6;
   const endAnchor = document.createElement('span');
   endAnchor.id = 'fin-recorrido';
   endAnchor.style.top = filmEnd * 100 + 'svh';
@@ -217,6 +217,11 @@ window.createNaTour = function (journey, stage, bag, remeasure) {
     return u*u*(3 - 2*u);
   }
   function closeFilm(t, { width: w, height: h }) {
+    const zoom = ease(t, 1, 1.4375);
+    plate.style.zIndex = zoom > 0 ? "2" : "";
+    plate.style.background = zoom > 0 ? "transparent" : "";
+    plate.style.color = zoom > 0 ? `rgb(${Math.round(40+215*zoom)},${Math.round(81+174*zoom)},${Math.round(125+130*zoom)})` : "";
+    plate.style.textShadow = zoom > 0 ? `0 2px 18px rgba(0,0,0,${zoom*.65})` : "";
     if (t <= .001) {
       if (plate.hidden) return;
       plate.hidden = true;
@@ -236,13 +241,13 @@ window.createNaTour = function (journey, stage, bag, remeasure) {
     const angle = 7 * ease(t, .37, .49) + 83 * turn;
     const length = h + (width - h) * turn;
     const horizontal = t >= .67;
-    const boxW = horizontal ? width : w + (thickness - w) * ease(t, .10, .395);
-    const boxH = horizontal ? thickness + (height - thickness) * ease(t, .67, .85) : length;
+    const boxW = horizontal ? width + (w-width)*zoom : w + (thickness - w) * ease(t, .10, .395);
+    const boxH = horizontal ? thickness + (height - thickness) * ease(t, .67, .85) + (h-height)*zoom : length;
     film.style.clipPath = 'inset(' + (h-boxH)/2 + 'px ' + (w-boxW)/2 + 'px)';
     film.style.transform = horizontal || !angle ? 'none' : 'rotate(' + angle + 'deg)';
     canvas.style.opacity = horizontal ? '1' : String(1 - ease(t, .025, .28));
-    canvas.style.width = horizontal ? width + 'px' : '';
-    canvas.style.height = horizontal ? height + 'px' : '';
+    canvas.style.width = horizontal ? boxW + 'px' : '';
+    canvas.style.height = horizontal ? (height+(h-height)*zoom) + 'px' : '';
     canvas.style.clipPath = horizontal ? 'inset(0 0 ' + (1 - ease(t, .81, .99))*100 + '%)' : '';
   }
 
@@ -271,7 +276,7 @@ window.createNaTour = function (journey, stage, bag, remeasure) {
         canvas.style.objectPosition = '50% ' + 50 * ease(x, .02, .19) + '%';
         requestFrame(Math.round(indexAt(progress)));
       }
-      closeFilm((distance - filmEnd) / closing, frame);
+      closeFilm((distance - filmEnd) / 3.2, frame);
       return Math.min(1, distance / 5.8);
     }
   };

@@ -1,0 +1,25 @@
+#project-showcase{position:relative;background:#101b2c;color:#fff;height:100svh;isolation:isolate}
+#project-showcase[hidden]{display:none}
+.showcase-stage,.showcase-layers,.showcase-layer,.showcase-open{position:absolute;inset:0}
+.showcase-layer{overflow:hidden;background:#101b2c}
+.showcase-layer img{width:100%;height:100%;object-fit:cover;object-position:center}
+.showcase-layer:after{content:"";position:absolute;inset:0;background:linear-gradient(135deg,#0005,transparent 55%,#0005);pointer-events:none}
+.showcase-copy{position:absolute;inset:26% 3% 12%;z-index:1;display:flex;flex-direction:column;justify-content:space-between;font:400 clamp(36px,6.3vw,120px)/.95 "Aeonik Pro Bold",Inter,sans-serif;letter-spacing:-.045em;text-transform:uppercase;text-shadow:0 2px 18px #0005;pointer-events:none}
+.showcase-copy span:last-child{text-align:right;align-self:flex-end;max-width:90%}
+.showcase-open{width:100%;height:100%;background:transparent;border:0;cursor:pointer;z-index:2}
+.showcase-controls{position:absolute;bottom:3%;left:5%;right:5%;z-index:3;display:flex;align-items:center;gap:12px;color:#fff}
+.showcase-controls button,.showcase-close{border:1px solid #fff9;border-radius:50%;width:44px;height:44px;background:#101b2c66;color:#fff;cursor:pointer}
+.showcase-controls output{font-size:12px;letter-spacing:.15em}.showcase-controls [data-pause]{margin-left:auto}
+.showcase-dialog{width:min(94vw,1200px);max-height:90svh;overflow:auto;background:#fff;color:#28517d;border:0;padding:32px;overscroll-behavior:contain}
+.showcase-dialog::backdrop{background:#101b2cbb}.showcase-dialog h2{font:400 clamp(28px,5vw,64px)/1 "Aeonik Pro Bold",Inter,sans-serif;margin:0 55px 25px 0}.showcase-close{position:sticky;top:0;float:right;background:#28517d;z-index:1}.showcase-photos{display:grid;gap:16px}.showcase-photos img{height:auto;width:100%}
+@media(max-width:600px){.showcase-copy{inset:22% 5% 15%;font-size:clamp(32px,9vw,65px)}.showcase-dialog{padding:18px}}
+
+.showcase-controls{gap:10px;bottom:4%;align-items:center}
+.showcase-controls button{backdrop-filter:blur(8px);transition:background .18s ease,transform .15s ease;flex-shrink:0}
+.showcase-controls button:hover{background:#28517dcc}.showcase-controls button:active{transform:scale(.94)}
+.showcase-controls button:focus-visible,.showcase-open:focus-visible{outline:2px solid white;outline-offset:-4px}
+.showcase-progress{width:clamp(35px,10vw,150px);height:2px;background:#ffffff55;overflow:hidden}.showcase-progress i{display:block;width:100%;height:100%;background:#fff;transform:scaleX(0);transform-origin:left}
+.showcase-controls .showcase-view{width:auto;border-radius:24px;padding:0 20px;margin-left:auto;font:inherit;font-size:13px;letter-spacing:.03em}.showcase-controls [data-pause]{margin-left:0}
+.showcase-copy{overflow-wrap:anywhere}.showcase-copy span{max-width:90%;text-wrap:balance}.showcase-open{touch-action:pan-y}
+@media(max-width:600px){.showcase-controls{left:4%;right:4%;gap:7px}.showcase-controls .showcase-view{padding:0 12px}.showcase-progress{display:none}.showcase-controls output{font-size:10px}}
+@media(prefers-reduced-motion:reduce){.showcase-controls button{transition:none}}

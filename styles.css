@@ -129,3 +129,7 @@ body:has(> .nav:not(.nav-overlay)) {
 
 h1, h1 span, h1 em, h1 i {font-family:"Aeonik Pro Bold",sans-serif !important}
 .page-inicio {--cream:#fff;--paper:#fff;--ink:#28517d;--accent:#28517d;--line:rgba(40,81,125,.23)}
+
+/* Consistent corporate footer typography. */
+.footer, .footer *, .footer .foot-title, .footer .foot-title i {font-family:"Aeonik Pro Bold",Inter,sans-serif;font-style:normal}
+.footer .foot-bottom {color:#fff}
